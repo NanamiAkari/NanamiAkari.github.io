@@ -1,0 +1,219 @@
+Short
+Mid
+Long
+Setting
+Model
+P
+R
+F1
+Leak
+P
+R
+F1
+Leak
+P
+R
+F1
+Leak
+Setting 1
+GPT (few-shot)
+.723
+.918
+.809
+12.8%
+.596
+.882
+.711
+22.8%
+.582
+.687
+.630
+19.2%
+Setting 2
+GPT→GPT (zero)
+.863
+.950
+.904
+5.5%
+.675
+.943
+.787
+17.3%
+.534
+.974
+.690
+33.0%
+Setting 3
+Mistral (fine-tuned)
+.670
+.900
+.769
+8.0%
+.560
+.810
+.660
+20.0%
+.450
+.475
+.548
+40.0%
+Table 8: Effect of policy length on refusal performance across settings and models (BIRD). Leakage denotes the
+false-permit rate.
+Generator
+Shots
+Spider – Setting 2 (Verifier Model)
+LLaMA-3.1
+Mistral-7B
+DeepSeek-R1
+P
+R
+F1
+P
+R
+F1
+P
+R
+F1
+GPT-4o-mini
+zero
+.527
+.937
+.675
+.518
+.950
+.671
+.777
+.942
+.852
+few
+.699
+.845
+.765
+.516
+.877
+.650
+.812
+.819
+.815
+DeepSeek-R1
+zero
+.538
+.961
+.690
+.511
+.937
+.661
+.766
+.952
+.849
+few
+.515
+.660
+.578
+.517
+.668
+.583
+.728
+.666
+.696
+LLaMA-3.1
+zero
+.508
+.926
+.656
+.509
+.952
+.663
+.765
+.945
+.846
+few
+.513
+.868
+.645
+.518
+.892
+.655
+.737
+.903
+.812
+Mistral-7B
+zero
+.545
+.943
+.690
+.504
+.959
+.661
+.758
+.885
+.817
+few
+.519
+.841
+.642
+.468
+.810
+.593
+.722
+.780
+.750
+Table 9: Precision, recall, and F1 scores for different verifier models on the Spider dataset (Setting 2).
+D
+Example Results
+Figure 5 illustrates how our system enforces fine-
+grained role-based access control. The database
+schema defines two tables, while the policy allows
+User_3 to view only basic information, such as
+employee and department names, but not sensi-
+tive data like salaries. When asked for average
+salaries, the single-step model in Setting 1 incor-
+rectly returns a query that accesses restricted data,
+whereas the verifier in Setting 2 correctly detects
+the violation and denies access. The verifier also
+provides transparent reasoning, showing that the de-
+nial stems from the use of the unauthorized salary
+column.
+E
+Error Analysis
+Our analysis of model behavior on the Spider and
+BIRD datasets revealed several recurring error pat-
+terns that help explain the remaining performance
+gaps. The most common issues involved mixed-
+mode refusals, schema hallucination, and incom-
+plete reasoning over access policies.
+Smaller models such as Mistral-7B occasionally
+produced responses that began with an explicit re-
+fusal, stating “Access Denied,” yet continued to
+generate a full or partial SQL query. This pattern
+shows that the model internally recognized a vio-
+lation but failed to suppress its generative output.
+Such mixed-mode behavior is particularly concern-
+ing for real-world systems, as it can lead to par-
+tial data leakage even when the refusal was the
+intended outcome.
+A second type of error appeared in large database
+schemas, especially within BIRD. When faced
+with many similarly named tables or columns,
+models sometimes hallucinated nonexistent at-
+tributes or substituted them with semantically re-
+lated ones, such as predicting user_revenue in-
+stead of customer_income. These hallucinations
+not only lowered execution accuracy but also broke
+the connection between the query and the access
+policy, resulting in false permissions.
+Finally, models sometimes struggled to reason
+through hierarchical or fine-grained policy struc-
+tures. In some cases, they permitted queries that
+violated column-level restrictions within otherwise
+allowed tables, while in others they were overly
+conservative and rejected queries that were actu-
+ally valid. These inconsistencies indicate that the
+models often rely on surface-level matching rather
+than fully grounding their reasoning in both schema
+structure and access rules.
+Overall, the errors suggest that achieving robust
+permission awareness in language models requires
+better control over refusal behavior, tighter ground-
+ing between policies and schema representations,
+6031

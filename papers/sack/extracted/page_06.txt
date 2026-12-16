@@ -1,0 +1,130 @@
+KV-meta
+ILog ID
+Size
+Enclave
+Disk
+Prefix tree
+KV-meta
+KV-meta
+⋯
+⋯
+Sorted part
+Unsorted part
+KV-meta
+HMAC
+HMAC
+0
+1
+0
+1
+0
+1
+HMAC
+# KV-metas
+Size
+HMAC
+# KV-metas
+Figure 7: Prefix tree and ILogs.
+SACK indexes KV-metas in all ILogs with a binary prefix tree
+inside the enclave (Figure 7). In the prefix tree, each leaf node
+corresponds to an ILog, while each root-to-leaf path represents a
+bit-level prefix of unencrypted keys in the ILog for lookups. Each
+leaf node contains the ILog ID and two metadata tuples, one for
+the sorted part and another for the unsorted part. Each metadata
+tuple contains the total size of KV-metas, number of KV-metas,
+and an HMAC that protects against ILog tampering. For the sorted
+part, the HMAC is computed from the KV-meta-HMACs of all KV-
+metas, while for the unsorted part, the HMAC is computed from
+the current HMAC and the KV-meta-HMACs of newly inserted KV-
+metas. SACK ensures freshness by verifying retrieved KV-metas
+based on ILogs and the prefix tree.
+KV operations. SACK supports the basic KV operations, including
+writes, reads, scans, and deletes.
+• Writes. Suppose that a KV pair is written under a policy with
+PID 𝑝. The enclave locates the DEK 𝐾𝑝and encrypts the key and
+value of the KV pair by 𝐾𝑀and 𝐾𝑝, respectively. It stores the
+KV-meta in a skip list and the encrypted KV pair in a VLog buffer.
+Both the skip list and the VLog buffer are associated with PID 𝑝.
+When the VLog buffer is full, the enclave flushes the contents
+in the skip list and VLog buffer to the KV store and the VLog
+associated with PID 𝑝, respectively. It also appends a Merkle tree
+to the VLog and flushes each KV-meta to the unsorted part of
+an ILog based on the prefix tree.
+• Reads. Suppose that a KV pair is read. Based on the encrypted key
+(encrypted by 𝐾𝑀) of the KV pair, the enclave first checks if the
+skip lists and VLog buffers cache the KV pair; if not, it retrieves
+the KV-meta from the KV store and the encrypted KV pair from
+the corresponding VLog based on the VLog ID and offset in the
+KV-meta. It verifies the KV-meta using the KV-meta-HMAC.
+Also, it verifies the KV pair using the KV-HMAC, the Merkle
+tree in the VLog, and the Merkle tree root in the policy-metadata
+table. Finally, the enclave decrypts the encrypted KV pair by
+𝐾𝑀and 𝐾𝑝and returns the results to the user, assuming that
+the user’s attributes satisfy the policy with PID 𝑝. To verify KV
+pair’s freshness, the enclave retrieves the corresponding ILog
+that contains the KV-meta, and verifies the ILog by the HMACs
+of both sorted and unsorted parts. Note that if the KV-meta has
+multiple versions, they are in the same ILog as SACK groups
+KV-metas by unencrypted keys. The enclave checks if the latest
+version matches the one retrieved from the KV store.
+• Scans. SACK supports scans over ranges of unencrypted keys
+using the prefix tree and ILogs. Specifically, the enclave uses
+the prefix tree to retrieve all ILogs that contain KV-metas in the
+key range. It then decrypts the ILogs, sorts the KV-metas from
+both the sorted and unsorted parts by their unencrypted keys,
+and filters out invalid entries based on sequence numbers, so
+that all KV-metas within the specified key range are accurately
+identified. Like reads, the enclave verifies ILogs by the HMACs of
+both sorted and unsorted parts and retrieves encrypted KV pairs
+from the corresponding VLogs, and returns the latest versions
+of KV pairs (assuming that the user has access rights).
+• Deletes. Similar to RocksDB’s tombstone design [27], SACK
+deletes a key by writing a tombstone (a special KV-meta) to
+the ILog, so that the corresponding KV-metas of the deleted key
+are treated as invalid. It also issues a delete operation to the KV
+store. The tombstones in the ILogs and the corresponding KV
+pairs in the VLogs are later physically removed during GC.
+Optimizing freshness verification in reads. To verify the fresh-
+ness of a KV pair being read, the enclave retrieves the corresponding
+ILog and locates the KV-meta. This incurs significant I/Os as the
+ILog also contains KV-metas of other KV pairs. Also, the enclave
+performs HMAC verifications, which incur substantial computa-
+tional overhead.
+SACK introduces two types of Bloom filters (BFs) [12], namely
+per-ILog insert BFs and an update BF, to avoid accessing ILogs during
+reads for freshness verification. Our insight is that freshness verifi-
+cation is needed only when KV pairs are updated and have multiple
+versions. For newly inserted KV pairs, there is only a single version,
+so an adversary cannot replay outdated KV pairs without valid
+KV-metas from older versions. Note that these BFs are distinct from
+the SSTable BFs in RocksDB [27], which aim to eliminate reads to
+KV pairs that do not exist in SSTables. Instead, the BFs in SACK are
+tailored to identify newly inserted KV pairs and optimize freshness
+verification for updates.
+Each per-ILog insert BF is allocated with a small memory budget
+(1.5 KiB by default (Section 5.1)) and stored in untrusted memory, so
+as to accommodate data growth (i.e., more ILogs) while maintaining
+a low false positive rate. The per-ILog insert BFs are loaded into an
+in-enclave least-recently-used (LRU) cache on demand for modifica-
+tions to ensure integrity and freshness. They are authenticated by
+HMACs stored in the enclave, and the HMACs are updated when
+the per-ILog insert BFs are evicted from the enclave. On the other
+hand, the update BF always resides in the enclave.
+When flushing a VLog buffer, the enclave checks if the key of a
+KV pair exists in the corresponding per-ILog insert BF. If the key is
+new (i.e., not present in the per-ILog insert BF), the enclave adds the
+key to the per-ILog insert BF; otherwise, the enclave adds the key
+to the update BF. To read a KV pair, the enclave checks the update
+BF. If the key does not exist, the enclave knows the key is new and
+will not access ILogs. Note that any false positive (i.e., a new key is
+treated as an updated one) does not compromise correctness, as the
+enclave still accesses ILogs and only incurs performance overhead.
+Since not all reads will access ILogs with our BF optimization,
+an attacker may attempt to replay a deleted KV pair. Specifically,
+consider a key with only a single version (i.e., the key is not added
+to the update BF). If the key is deleted (with its tombstone written)
+but not yet physically removed by GC, the attacker can control
+the KV store, retrieve the KV-meta of the deleted key, replay the
+KV-meta to the enclave via the controlled KV store, and finally
+access the KV pair in the VLog that remains valid before GC. To
+1133

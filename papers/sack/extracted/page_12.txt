@@ -1,0 +1,132 @@
+Write
+Read
+  0
+100
+200
+300
+400
+500
+0
+1
+1.5
+2
+Size of BFs (KiB)
+Latency (us)
+  0
+100
+200
+300
+400
+500
+0
+1
+4
+16
+Size of BF (MiB)
+Latency (us)
+(a) Varying sizes of IBF,
+UBF=16 MiB, Cache=1 MiB
+(b) Varying sizes of UBF,
+IBF=1.5 KiB, Cache=1 MiB
+Figure 14: Exp#8 (Impact of the sizes of BFs). We vary the sizes of
+per-ILog insert BFs (IBF) and update BF (UBF), while fixing the in-
+enclave LRU cache for per-ILog insert BFs (Cache) as 1 MiB. A zero
+size means BFs are disabled.
+Exp#8 (Impact of the sizes of SACK BFs). We evaluate various
+sizes of per-ILog insert BFs and update BF (Section 4.3) on SACK’s
+read performance. We load 64 M 1-KiB KV pairs and issue 5 M
+reads. The SSTable BFs of RocksDB are disabled by default (as in
+RocksDB and TWEEZER). Note that we have also evaluated the
+effects of various in-enclave LRU cache sizes for per-ILog insert
+BFs (Section 4.3) and SSTable BFs in the technical report [78].
+Figure 14(a) shows that as the per-ILog insert BF size increases,
+the write latency increases from 130.9 𝜇s (without BFs) to 154.9 𝜇s
+(2 KiB per-ILog insert BF) as fewer per-ILog insert BFs are cached,
+while the read latency decreases by 72.2% from 487.5 𝜇s (without
+BFs) to 135.6 𝜇s (2 KiB per-ILog insert BF) as larger per-ILog insert
+BFs reduce false positives and ILog reads. Notably, even without BFs,
+SACK’s read latency is still 30.2% lower than TWEEZER (Exp#2).
+Figure 14(b) shows a similar trend for the update BF, where
+the write latency increases from 130.9 𝜇s (without BFs) to 150.3 𝜇s
+(16 MiB update BF), while the read latency decreases to an average
+of 136.3 𝜇s (across 1 MiB, 4 MiB, and 16 MiB update BF). The read
+latency is stable as it only queries the update BF (Section 4.3), while
+the overall false positive rate mainly depends on the per-ILog insert
+BF size as the read-only workload has no updates.
+To maintain SACK’s performance, we recommend users to con-
+figure the per-ILog insert BF size according to the ILog capacity
+and a fixed false positive rate (e.g., 1%) (computed following [12]).
+For the update BF, we provide two practical strategies: (i) fix the
+update BF size and adjust the frequency of VLog GC (which resets
+the update BF) based on the observed update rate; or (ii) fix the
+VLog GC frequency and adjust the update BF size based on the
+expected number of updates within the time window between two
+VLog GC cycles. For example, a 16 MiB update BF can support up
+to 10.9 M updates with a 1% false positive rate, while increasing its
+size to 32 MiB doubles the capacity to 21.7 M updates.
+6
+RELATED WORK
+Software-based access control in KV stores. Traditional KV
+stores implement cryptography-based access control in software
+[19, 20, 31, 33]. Attribute-based group key management (AB-GMK)
+[65] lowers the overhead of ABE-based ABAC, and has been used
+for access management for user certificates [88] and enforcing
+access control in relational databases [81]. It uses attributes to man-
+age group membership and control access to DEKs, which are used
+to protect data with symmetric encryption. While SACK adopts
+a similar approach to protect DEKs with ABE and encrypt data
+symmetrically, it targets persistent KV stores, decouples policy
+enforcement from data storage, and leverages SGX to achieve con-
+fidentiality, integrity, freshness, and dynamic ABAC. In contrast,
+AB-GMK offers access control and data confidentiality, but does
+not natively guarantee integrity or freshness.
+Shielded execution for relational databases. Shielded execu-
+tion has been extensively studied in relational databases, both in
+academia [9, 26, 58, 75, 92, 93] and industry [3, 16, 98]. TrustedDB
+[9], ObliDB [26], EnclaveDB [75], SQL Server [3], GaussDB [98],
+and ApsaraDB [16] execute SQL statements inside an enclave with
+privacy protection. VeDB [93] uses a native monotonic counter of
+TEEs and a trusted timestamp for verifiable endorsement. HEDB
+[58] protects sensitive data against smuggling attacks. SecuDB [92]
+is a multi-granularity, privacy-preserving, and tamper-resistant
+relational database within Intel TDX. Our work targets KV stores,
+with higher performance and scalability than relational databases.
+Shielded execution for persistent KV stores. Shielded execution
+has been applied to in-memory KV stores for secure and fast data
+access [7, 14, 52, 91, 94], while our work targets persistent KV stores.
+Concerto [4] stores incremental hashes of reads and writes in the
+enclave to verify the integrity of KV pairs. VeritasDB [84] provides
+a secure proxy that uses Merkle B+-trees and SGX to verify data
+integrity of server responses before forwarding them to clients.
+TEE-KV [53] applies SGX to blockchains to store transactions in
+external KV stores. SPEICHER [8] uses SGX in LSM-tree-based
+KV stores and designs asynchronous trusted monotonic counters
+to ensure confidentiality, integrity, and freshness. TWEEZER [51]
+improves the I/O performance of SPEICHER with per-KV-pair mes-
+sage authentication for fine-grained integrity protection. SACK
+further supports dynamic access control with SGX and outper-
+forms TWEEZER via KV separation (Section 5.2). A closely related
+work is Pesos [54], which uses SGX and trusted storage (Kinetic
+Object Storage) to achieve user-defined policy-based access control.
+In contrast, SACK does not rely on trusted storage. It also supports
+policy renewal and is compatible with general KV stores.
+7
+CONCLUSIONS
+SACK is a shielded framework that enables secure and efficient
+dynamic access control in cloud-hosted KV stores. It decouples
+access control and data management, by managing attributes and
+policies inside an SGX enclave and leveraging KV separation for
+secure and efficient data management. Experiments demonstrate
+SACK’s performance efficiency in KV operations and low overhead
+in access control. Future work includes enhancing SACK with faster
+scans, recovery, and policy renewal mechanisms, and supporting
+distributed KV stores with low performance overhead.
+ACKNOWLEDGMENTS
+This work was supported in part by the National Natural Science
+Foundation of China (62522204 and 62561160158), Open Research
+Fund of State Key Laboratory of Internet Architecture under Grant
+(HLW2025ZD04), Innovation and Technology Commission of Hong
+Kong (GHX/076/20), Research Grants Council of Hong Kong (GRF
+14214622), and Research Matching Grant Scheme. The correspond-
+ing author is Jingwei Li.
+1139

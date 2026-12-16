@@ -1,0 +1,105 @@
+ation loop. In traditional architectures, database
+engines enforce permissions deterministically at
+execution time, and LLMs merely generate queries.
+However, modern LLM-based agents repeatedly
+generate, repair, and re-execute queries in a loop.
+When a user lacks permission, such agents may
+still generate multiple invalid or expensive queries
+before eventually failing, wasting compute and in-
+creasing exposure to unnecessary query attempts.
+We simulate this setting using a simple agent with
+up to three retries on 2,000 instances, comparing a
+naive agent that attempts execution without prior
+permission reasoning (Agent A) to a permission-
+aware agent that checks access policies before gen-
+eration and avoids futile retries when a request
+should be denied (Agent B).
+Table 6 shows that permission awareness sub-
+stantially reduces wasted computation. We define
+wasted calls as LLM invocations spent generating
+or repairing queries for requests that are ultimately
+denied under the access-control policy. Compared
+to the naive agent, the permission-aware agent re-
+duces total LLM calls from 5,168 to 2,734 and
+wasted calls from 3,168 to 734, leading to a large
+reduction in average end-to-end latency (4.361s to
+0.543s). These results highlight a systems-level mo-
+tivation for role-conditioned refusals: even when
+access control is enforced at execution time by the
+database, permission-aware generation can avoid
+repeated trial-and-error cycles that waste tokens,
+time, and cost in practical agent deployments.
+Implications. This work shows that access con-
+trol in large language models cannot be addressed
+through modeling alone, but must be treated as a
+systems problem. Effective solutions require both
+internal permission awareness within the model
+and external verification mechanisms to ensure re-
+liable behavior. While prompting and fine-tuning
+can teach models to follow access policies, inde-
+pendent checks remain necessary when decisions
+involve sensitive data. Overall, our results suggest
+that hybrid systems combining language reasoning
+with structured access enforcement are more likely
+to achieve safe and useful behavior.
+Beyond correctness, our findings have practical
+deployment implications. In agentic and multi-turn
+settings, permission awareness can reduce wasted
+computation by preventing repeated generation or
+execution of queries that should be denied, improv-
+ing latency and cost efficiency. Policy complexity
+also emerges as a key design factor: longer and
+more granular rules, particularly those involving
+partial permissions, consistently degrade reliability,
+indicating that access policies should be structured
+to minimize unnecessary reasoning burden.
+Finally, these results argue against treating ac-
+cess control as a purely downstream database
+concern.
+Even with perfect execution-time en-
+forcement, permission-unaware generation can still
+cause inefficiency or misleading intermediate out-
+puts. As LLMs are increasingly integrated into
+analytics and decision-support systems, access con-
+trol should be treated as a first-class design compo-
+nent alongside prompting, verification, and model
+training.
+6
+Conclusion
+This paper presented a unified framework for eval-
+uating how large language models handle access
+control in text-to-SQL tasks. We introduced role-
+conditioned datasets based on Spider, BIRD, and
+OrgAccess that link each question and schema to
+realistic RBAC policies. Using these datasets, we
+compared three design strategies: prompting, two-
+step verification pipelines, and fine-tuning with
+LoRA adapters. Our results show that explicit
+verification improves refusal precision, while fine-
+tuning helps models internalize permission reason-
+ing without external checks. However, both ap-
+proaches reveal a persistent trade-off between util-
+ity and security. Models that reduce leakage of-
+ten over-refuse, and those that answer more freely
+risk violating role boundaries. These findings sug-
+gest that enforcing access control in generative
+systems requires combining structural verification
+with learned behavioral constraints. Importantly,
+this also matters in practice, as permission-aware
+systems can avoid unnecessary computation when
+access should be denied.
+Future work could extend this evaluation beyond
+text-to-SQL to conversational and retrieval settings,
+where permissions are implicit and multi-turn con-
+text matters.
+7
+Acknowledgments
+This material is based upon work supported by
+the National Science Foundation (NSF) under
+Grant No. 2145357.
+We would like to thank
+Cisco Research for a gift and the National Insti-
+tute of Standards and Technology (Grant Award
+#70NANB23H133) for funding that partially sup-
+ported this research.
+6026

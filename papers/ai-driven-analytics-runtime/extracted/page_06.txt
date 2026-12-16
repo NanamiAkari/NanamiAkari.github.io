@@ -1,0 +1,124 @@
+CIDR’26, January 18-21, 2026, Chaminade, USA
+Russo et al.
+semantic operator system. LOTUS [20] uses proxy methods to op-
+timize semantic join, filter, group-by, and top-k operators while
+providing statistical guarantees with respect to a reference model.
+DocETL [26] uses LLMs to apply (and validate) query rewrites to
+semantic operator systems. Finally, Galois [25] introduced new
+logical and physical optimizations for answering queries with LLM-
+based operators. Our work extends these systems to support Deep
+Research queries requiring more dynamic execution semantics.
+While traditional OLAP databases [8, 11, 22, 29] have limited
+support for AI-driven analytics over unstructured data, there is
+considerable work on Approximate Query Processing (AQP) which
+aims to support these queries. Some early work focused on adding
+machine learning classifiers to analytics systems for tasks including
+object detection, sentiment analysis, and more [2, 12–14, 23]. One
+limitation of these systems was they struggled to answer queries
+which did not align well with the task the classifier was trained
+for. While our prototype and AQP share a similar tradeoff between
+efficiency and execution accuracy, the generality of foundation
+models and dynamic execution semantics of compute and search
+enable our system to answer a broader range of analytics queries.
+6
+FUTURE WORK
+While our prototype demonstrates promising initial results, more
+work is needed to fully implement our vision of an ideal runtime for
+AI-driven analytics. Our current prototype is tightly coupled with
+the Palimpzest framework, but an ideal runtime could make use of
+semantic operators from any semantic programming framework.
+Furthermore, the use of cost-based optimization within our proto-
+type is largely limited to optimizing semantic operator programs
+written by agents. In the future, we intend to apply cost-based opti-
+mization at a higher level of abstraction. Specifically, we imagine
+this runtime will optimize query plans whose logical (and physi-
+cal) operators consist of semantic operators as well as heretofore
+“agentic" operations including code execution, tool use, and LLM-
+based reasoning. Defining this space of logical operators and their
+physical counterparts is an area for future research. Additionally,
+applying cost-based optimization to agentic operators is challeng-
+ing, as these operations’ quality, cost, and latency are difficult to
+predict and may involve side effects (especially in the case of tool
+use and code execution). Overall, we believe that there are ample
+opportunities to apply ideas from declarative optimization (and
+data systems research more broadly) to this new paradigm.
+7
+CONCLUSION
+We present a vision and a prototype for a new runtime for AI-driven
+analytics over large unstructured datasets. In particular, we propose
+a runtime which blends the optimized execution of semantic opera-
+tor systems with the flexibility and dynamic execution semantics
+of Deep Research systems. To this end, we extend the Palimpzest
+framework to include two new semantic operators which leverage
+CodeAgents to execute a natural language instruction. To support
+these operators, we create a new Context abstraction in Palimpzest
+which enables dynamic data access methods such as indexing and
+search. Finally, we demonstrate our prototype’s ability to leverage
+the strengths of Deep Research and optimized semantic operator
+execution on two evaluation queries for interactive data analytics
+and document processing, respectively.
+ACKNOWLEDGMENTS
+We are grateful for the support from the DARPA ASKEM Award
+HR00112220042, the ARPA-H Biomedical Data Fabric project, NSF
+DBI 2327954, a grant from Liberty Mutual, a Google Research Award,
+and the Amazon Research Award. Additionally, our work has been
+supported by contributions from Amazon, Google, and Intel as part
+of the MIT Data Systems and AI Lab (DSAIL) at MIT, along with
+NSF IIS 1900933. This research was sponsored by the United States
+Air Force Research Laboratory and the Department of the Air Force
+Artificial Intelligence Accelerator and was accomplished under
+Cooperative Agreement Number FA8750-19-2-1000. The views and
+conclusions contained in this document are those of the authors and
+should not be interpreted as representing the official policies, either
+expressed or implied, of the Department of the Air Force or the U.S.
+Government. The U.S. Government is authorized to reproduce and
+distribute reprints for Government purposes notwithstanding any
+copyright notation herein.
+REFERENCES
+[1] Eric Anderson, Jonathan Fritz, Austin Lee, Bohou Li, Mark Lindblad, Henry
+Lindeman, Alex Meyer, Parth Parmar, Tanvi Ranade, Mehul A. Shah, Benjamin
+Sowell, Dan Tecuci, Vinayak Thapliyal, and Matt Welsh. 2025. The Design of an
+LLM-powered Unstructured Analytics System. CIDR.
+[2] Michael R. Anderson, Michael J. Cafarella, Germán Ros, and Thomas F. Wenisch.
+2018. Physical Representation-Based Predicate Optimization for a Visual Analyt-
+ics Database. 2019 IEEE 35th International Conference on Data Engineering (ICDE)
+(2018), 1466–1477. https://api.semanticscholar.org/CorpusID:48362547
+[3] Anthropic. 2025. Claude takes research to new places. Retrieved July 31, 2025
+from https://www.anthropic.com/news/research
+[4] Mert Cemri, Melissa Z. Pan, Shuyi Yang, Lakshya A. Agrawal, Bhavya Chopra,
+Rishabh Tiwari, Kurt Keutzer, Aditya Parameswaran, Dan Klein, Kannan Ram-
+chandran, Matei Zaharia, Joseph E. Gonzalez, and Ion Stoica. 2025. Why Do
+Multi-Agent LLM Systems Fail? arXiv:2503.13657 [cs.AI] https://arxiv.org/abs/
+2503.13657
+[5] S. Chaudhuri, R. Krishnamurthy, S. Potamianos, and K. Shim. 1995. Optimizing
+queries with materialized views. In Proceedings of the Eleventh International
+Conference on Data Engineering. 190–200. doi:10.1109/ICDE.1995.380392
+[6] Yibin Chen, Yifu Yuan, Zeyu Zhang, Yan Zheng, Jinyi Liu, Fei Ni, Jianye Hao,
+Hangyu Mao, and Fuzheng Zhang. 2025. SheetAgent: Towards a Generalist
+Agent for Spreadsheet Reasoning and Manipulation via Large Language Models.
+In Proceedings of the ACM on Web Conference 2025 (Sydney NSW, Australia)
+(WWW ’25). Association for Computing Machinery, New York, NY, USA, 158–177.
+doi:10.1145/3696410.3714962
+[7] William W. Cohen. 2015. Enron Email Dataset. https://www.cs.cmu.edu/~enron/
+[8] Benoit Dageville, Thierry Cruanes, Marcin Zukowski, Vadim Antonov, Artin
+Avanes, Jon Bock, Jonathan Claybaugh, Daniel Engovatov, Martin Hentschel,
+Jiansheng Huang, Allison W. Lee, Ashish Motivala, Abdul Q. Munir, Steven Pelley,
+Peter Povinec, Greg Rahn, Spyridon Triantafyllis, and Philipp Unterbrunner. 2016.
+The Snowflake Elastic Data Warehouse. In Proceedings of the 2016 International
+Conference on Management of Data (San Francisco, California, USA) (SIGMOD
+’16). Association for Computing Machinery, New York, NY, USA, 215–226. doi:10.
+1145/2882903.2903741
+[9] Google. 2025. Gemini Deep Research. Retrieved July 31, 2025 from https://gemini.
+google/overview/deep-research/
+[10] Siyuan Guo, Cheng Deng, Ying Wen, Hechang Chen, Yi Chang, and Jun Wang.
+2024. DS-agent: automated data science by empowering large language models
+with case-based reasoning. In Proceedings of the 41st International Conference on
+Machine Learning (Vienna, Austria) (ICML’24). JMLR.org, Article 668, 36 pages.
+[11] Anurag Gupta, Deepak Agarwal, Derek Tan, Jakub Kulesza, Rahul Pathak, Ste-
+fano Stefani, and Vidhya Srinivasan. 2015. Amazon Redshift and the Case for
+Simpler Data Warehouses. In Proceedings of the 2015 ACM SIGMOD International
+Conference on Management of Data (Melbourne, Victoria, Australia) (SIGMOD
+’15). Association for Computing Machinery, New York, NY, USA, 1917–1923.
+doi:10.1145/2723372.2742795
+[12] Daniel Kang, Peter Bailis, and Matei Zaharia. 2019. BlazeIt: optimizing declarative
+aggregation and limit queries for neural network-based video analytics. Proc.

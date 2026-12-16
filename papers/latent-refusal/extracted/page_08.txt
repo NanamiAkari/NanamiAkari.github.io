@@ -1,0 +1,125 @@
+syntactic variance as epistemic uncertainty. TRGE
+avoids this by learning to identify the source of
+mismatch in the prompt-schema representation,
+which is invariant to the downstream decoding
+path.
+Cross-Backbone Consistency.
+The comparable
+performance between Llama-3.1-8B (88.5%) and
+Qwen-3-8B (88.8%) is consistent with the hy-
+pothesis that refusal signals may be encoded in
+a structurally similar manner across modern Trans-
+former architectures. This suggests that the TRGE
+architecture is not overfitted to a specific model’s
+quirks, and implies that the probe may capture a
+task-general signal regarding how LLMs process
+unanswerable context.
+Error Analysis and Future Work.
+Qualitative
+inspection reveals two primary failure modes: (1)
+Semantic Near-Misses: when a column name is
+semantically similar but logically incorrect (e.g.,
+‘revenue‘ vs. ‘gross_profit‘), the probe occasionally
+underestimates uncertainty. (2) Deep Reasoning
+Chains: queries requiring complex multi-hop joins
+sometimes exhibit weak mismatch signals in the
+selected layer. Future work could explore multi-
+layer fusion or schema-aware attention to better
+capture these high-order logical inconsistencies.
+4.5
+Ablation Studies
+We conduct comprehensive ablation studies on
+Qwen-3-8B using the TriageSQL dataset to val-
+idate the architectural decisions of LATENTRE-
+FUSAL. Additional ablations on probe depth and
+training strategies are provided in Appendix B.
+4.5.1
+Architecture and Layer Selection
+We validate the TRGE probe design and investigate
+the optimal source of refusal signals.
+Efficacy of the TRGE Architecture.
+Table 3 iso-
+lates the impact of the Tri-Residual Gated Encoder.
+The full TRGE model achieves an F1 score of
+87.1%. Removing the gating branch (w/o SwiGLU)
+degrades performance to 85.4%, but the most
+critical insight comes from replacing the SwiGLU
+gate with a standard MLP (−4.1% F1) or a Linear
+Probe (−16.7% F1). The failure of the Linear
+Probe (70.4% F1) confirms that refusal detection
+requires modeling complex non-linear interactions
+between question and schema. Moreover, replacing
+SwiGLU with a standard MLP drops performance
+to 83.0%, demonstrating that the gating mecha-
+Variant
+F1 (%)
+Time (ms)
+TRGE (Full)
+87.1
+2.6
+w/o SwiGLU
+85.4
+2.3
+SwiGLU →MLP
+83.0
+2.2
+SwiGLU →GLU
+75.5
+2.3
+SwiGLU →GeGLU
+85.1
+2.0
+Linear Probe
+70.4
+0.8
+Table 3:
+Architecture ablation on Qwen-3-8B /
+TriageSQL (layer −16, 4 probe layers, dropout 0.2).
+We compare the full TRGE against five variants:
+removing the SwiGLU branch, replacing it with
+MLP/GLU/GeGLU gates, and a linear probe baseline.
+“Time” reports the probe-only latency (excluding LLM
+forward pass). The SwiGLU gate contributes +16.7%
+F1 over the linear probe and +4.1% over the MLP
+replacement.
+Layer Acc Prec Rec AUC
+F1
+−1
+84.4 76.7 99.0 87.6 86.5
+−8
+84.5 77.4 97.8 88.7 86.4
+−16
+85.0 77.2 99.8 88.4 87.1
+−24
+84.4 76.4 99.8 87.7 86.5
+−32
+82.9 74.7 99.8 88.4 85.4
+Table 4: Hidden state layer selection ablation on Qwen-
+3-8B / TriageSQL. Layer indices are relative to the final
+layer (−1 = last, −32 = first). The TRGE probe (4
+layers, dropout 0.2) is trained separately for each source
+layer. Layer −16 (middle of the 32-layer backbone)
+achieves the best F1 (87.1%) and near-perfect recall
+(99.8%), supporting the hypothesis that refusal signals
+peak at intermediate layers before being collapsed by
+later processing.
+nism—which selectively suppresses schema noise—
+is essential.
+Among gating variants, SwiGLU
+outperforms GLU and GeGLU, likely due to its
+smoother optimization landscape.
+Locating Refusal Signals.
+Table 4 shows that the
+optimal refusal signal resides in the middle-to-late
+layers (Layer −16), achieving the highest Accuracy
+(85.0%) and F1 (87.1%). While Layer −8 offers
+slightly higher precision, Layer −16 provides a
+superior balance with near-perfect recall (99.8%).
+Notably, the final layer (−1) exhibits lower recall
+(99.0%) than deeper layers. This finding supports
+the "mechanistic interpretability" hypothesis that
+LLMs encode epistemic uncertainty about unan-
+swerable queries in intermediate processing stages,
+which may be resolved—or collapsed into confi-
+dent hallucinations—by the time representations
+20169

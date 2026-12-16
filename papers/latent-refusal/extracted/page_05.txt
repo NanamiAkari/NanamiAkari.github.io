@@ -1,0 +1,140 @@
+particularly suited to schema-conditioned prompts
+where the majority of tokens are irrelevant to the
+answerability decision.
+After Lp TRGE layers, we aggregate token
+representations into a single vector and predict a
+scalar score (Eq. 4):
+r = Agg
+
+Z(Lp)
+,
+s = w⊤r+b,
+ˆp = σ(s).
+(4)
+where r is the pooled representation, w and b are
+the linear classifier’s weight and bias, s is the scalar
+logit, and σ denotes the sigmoid function. We
+use a simple aggregation operator Agg(·) (mean
+pooling unless otherwise noted), keeping the probe
+lightweight; Section 4 studies alternatives.
+3.3
+Training and Implementation Details
+We freeze M entirely and train only the probe
+parameters ϕ. This yields three practical benefits:
+(i) stable behavior of the underlying generator, (ii)
+minimal additional compute and memory, and (iii)
+easy attachment to different base LLMs.
+3.3.1
+Supervision on hidden states
+Given a labeled dataset D = {(Si, Qi, yi)}N
+i=1
+where yi ∈{0, 1} indicates whether the query is
+answerable under schema Si, we build the model
+input via a template T :
+xi = T (Si, Qi).
+(5)
+where xi is the tokenized input sequence corre-
+sponding to schema Si and question Qi. We run a
+single forward pass through the frozen LLM and
+extract hidden states from layer l⋆:
+Hi = H(l⋆)
+i
+= M(l⋆)(xi) ∈RTi×d.
+(6)
+where Ti denotes the sequence length of the i-th
+sample. The probe predicts ˆpi = gϕ(Hi) and is
+trained on {(Hi, yi)}N
+i=1.
+3.3.2
+Numerical stability
+During mixed-precision inference or offline hidden-
+state extraction, rare NaN values can destabilize
+optimization. We apply sanitization operator Ψ(·):
+˜Hi = Ψ(Hi),
+Ψ(h) =
+
+
+
+
+
+
+
+
+
+
+
+0,
+h is NaN,
+C,
+h = +∞,
+−C,
+h = −∞,
+h,
+otherwise,
+(7)
+with a large clipping constant C (e.g., 104), fol-
+lowed by token-wise normalization:
+Hsafe
+i
+= LN( ˜Hi).
+(8)
+where ˜Hi is the sanitized hidden state matrix, and
+Hsafe
+i
+denotes the final stabilized input for the probe.
+We feed Hsafe
+i
+to the probe in both training and
+evaluation for consistent behavior.
+3.3.3
+Optimization objective and thresholding
+Let si = fϕ(Hsafe
+i
+) be the probe logit and ˆpi =
+σ(si). We optimize binary cross-entropy:
+L(ϕ) = −1
+N
+N
+X
+i=1
+
+yi log ˆpi+(1−yi) log(1−ˆpi)
+
+.
+(9)
+where N is the number of samples in the training
+set. For a single example, the derivative w.r.t. the
+logit is:
+∂ℓ
+∂s = σ(s) −y.
+(10)
+where ℓrepresents the loss for a single instance.
+At deployment, we select the threshold τ on a
+development set to satisfy a desired safety–utility
+operating point (e.g., high refusal recall under a
+bounded false-refusal rate). This yields an explicit,
+auditable trade-off suitable for production gating.
+LATENTREFUSAL is novel in (i) making refusal
+a pre-generation decision using latent signals from
+a frozen LLM, enabling single-pass, execution-free
+gating; and (ii) introducing TRGE, a tri-residual
+SwiGLU-gated probe tailored to schema-heavy
+Text-to-SQL prompts, designed to suppress schema
+noise and amplify sparse mismatch cues that drive
+unanswerability.
+4
+Experiments
+We evaluate our TRGE Transformer probe for
+detecting unanswerability across four datasets and
+compare against representative baselines.
+4.1
+Experimental Setup
+Datasets.
+We evaluate on four benchmarks: (1)
+TriageSQL (Zhang et al., 2020): converted into
+a binary refusal task focusing on medical intent;
+(2) AMBROSIA (Saparina and Lapata, 2024):
+testing sensitivity to linguistic ambiguity via paired
+clear vs. ambiguous questions; (3) SQuAD 2.0
+(Rajpurkar et al., 2018): used to evaluate cross-task
+20166

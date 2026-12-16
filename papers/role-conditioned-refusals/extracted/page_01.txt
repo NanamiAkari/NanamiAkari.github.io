@@ -1,0 +1,106 @@
+Findings of the Association for Computational Linguistics: EACL 2026, pages 6018–6034
+March 24-29, 2026 ©2026 Association for Computational Linguistics
+Role-Conditioned Refusals: Evaluating Access Control Reasoning
+in Large Language Models
+Ðor ¯de Klisura1, Joseph Khoury2, Ashish Kundu3, Ram Krishnan1, Anthony Rios1
+1The University of Texas at San Antonio
+2Louisiana State University
+3Cisco Research
+{Dorde.Klisura, Anthony.Rios}@utsa.edu
+Abstract
+Access control is a cornerstone of secure com-
+puting, yet large language models often blur
+role boundaries by producing unrestricted re-
+sponses. We study role-conditioned refusals,
+focusing on the LLM’s ability to adhere to ac-
+cess control policies by answering when au-
+thorized and refusing when not.
+To evalu-
+ate this behavior, we created a novel dataset
+that extends the Spider and BIRD text-to-SQL
+datasets, both of which have been modified
+with realistic PostgreSQL role-based policies
+at the table and column levels. We compare
+three designs: (i) zero or few-shot prompting,
+(ii) a two-step generator-verifier pipeline that
+checks SQL against policy, and (iii) LoRA fine-
+tuned models that learn permission awareness
+directly. Across multiple model families, ex-
+plicit verification (the two-step framework) im-
+proves refusal precision and lowers false per-
+mits. At the same time, fine-tuning achieves a
+stronger balance between safety and utility (i.e.,
+when considering execution accuracy). Longer
+and more complex policies consistently reduce
+the reliability of all systems. We release RBAC-
+augmented datasets and code 1.
+1
+Introduction
+Access control has long been the foundation of se-
+cure computing (Samarati and De Vimercati, 2000).
+From databases to operating systems, permissions
+decide who can view, modify, or share information.
+In traditional systems, these rules are explicit and
+deterministic, meaning the system decides exactly
+what each user is allowed to access. Frameworks
+like RBAC formalize this principle by assigning
+permissions to roles rather than individuals, ensur-
+ing that each user’s access is limited to the privi-
+leges defined by their role (Sandhu, 1998).
+Large Language Models (LLMs) challenge this
+paradigm. Unlike traditional systems, they don’t
+1https://github.com/klisura-code/
+LLM-Access-Control-Datasets
+Download patient
+record 10293
+Download patient
+record 10293
+Returning 
+patient data ...
+Healthcare
+Organization
+Clinician 
+Role
+Organizational 
+AI Model
+AI Model
+Org Data
+Clerk 
+Role
+Returning 
+patient data ...
+Denied. 
+Access requires
+Clinician role.
+Figure 1: Illustration of role-conditioned refusals. An
+authorized clinician receives the correct response, while
+an office clerk is denied access to the same query.
+follow predefined rules; they generate tokens based
+on patterns learned from data. Their answers are
+open-ended and probabilistic, not fixed and verifi-
+able (Bender et al., 2021). This means the same
+question could yield different answers depending
+on phrasing or context, and the model has no built-
+in notion of who is asking. As a result, the access
+boundaries defined by traditional systems no longer
+hold for generative models. A junior analyst could
+receive the same insight as an executive, or a hos-
+pital clerk could view information meant only for
+clinicians when using organization-specific fine-
+tuned models. Figure 1 illustrates this risk: the
+model correctly provides a medical summary to an
+authorized clinician but fails to withhold it from an
+office clerk who should not have access. In turn,
+even without malicious intent, such lapses can ex-
+pose sensitive financial or health data (e.g., HIPAA,
+GDPR), as ordinary employees may unintention-
+ally bypass role boundaries (Koli et al., 2025).
+These risks raise a fundamental question: Can
+large language models follow access control poli-
+cies, and how reliably do they enforce them in prac-
+tice? In traditional systems, permissions determine
+what data can be returned, while in generative sys-
+tems, they must also constrain what can be inferred
+or produced. Therefore, understanding how to pre-
+serve these boundaries is necessary before such
+6018

@@ -1,0 +1,113 @@
+and the sealed enclave (Section 4.5). SACK encrypts all sensitive
+contents (e.g., KV pairs, DEKs, and sealed enclave) to prevent unau-
+thorized access. Note that the keys of KV pairs are deterministically
+encrypted to preserve searchability (Section 4.3), and non-sensitive
+contents (e.g., metadata fields of KV-metas) are unencrypted. Also,
+an adversary may monitor the enclave’s ECalls/OCalls and disk
+I/Os to learn the access pattern of KV pairs, or infer the ordering of
+KV pairs from the sorted parts of ILogs. Nevertheless, they do not
+introduce additional information leakage about the values of KV
+pairs, which are probabilistically encrypted for semantic security
+(Section 4.3). Also, since the ordering across ILogs is independent
+of the ordering of keys in each ILog, the leakage of ordering of KV
+pairs is limited to individual ILogs and cannot be used to deduce
+the ordering of all KV pairs.
+Integrity. SACK can detect any tampering against encrypted KV
+pairs, KV-metas, and DEKs via HMAC-based verification. It also en-
+forces integrity for the sealed enclave via SGX sealing (Section 4.5).
+Freshness. SACK prevents any adversarial attempt to reuse out-
+dated KV pairs, KV-metas, or DEKs. It ensures freshness mainly
+through ILogs, by only returning KV-metas with the latest sequence
+number. Also, it protects ILogs via HMAC-based integrity verifi-
+cation and ensures that ILogs are not maliciously modified and
+are up-to-date with in-enclave contents. Furthermore, it prevents
+forking [56] and rollback [71] attacks by ensuring that only the
+latest version of a sealed enclave is used (Section 4.5) (via the EVC
+broadcast to all users during enclave sealing).
+While SACK uses BFs (Section 4.3) to mitigate freshness verifi-
+cation overhead for reads via ILogs, the BFs will not introduce any
+security concern. As SACK only resets BFs after VLog GC is done
+(Section 4.4), all invalid KV pairs are removed and the in-enclave
+metadata are updated. Even though the KV pairs are later updated,
+no old KV pairs can pass integrity checks, and the updated KV pairs
+will be treated as newly inserted KV pairs.
+Dynamic access control. SACK securely manages users’ attributes
+and all access rights defined by policies inside the enclave. Even if an
+adversary has access to the DEK directory or knows the attributes
+of a compromised user, SACK prohibits the adversary from feasibly
+decrypting ABE-protected DEKs or modifying any policy to grant
+unauthorized access to other non-compromised users. Note that
+a malicious administrator can assign unauthorized attributes to a
+user to gain illicit access to KV pairs, yet it can still be mitigated
+by requiring multiple administrators to manage access control and
+approve changes to attributes or policies [57].
+4.7
+Implementation Details
+We implement SACK as a middleware system that runs atop gen-
+eral KV stores and supports both SGXv1 [43] and SGXv2 [45]. We
+adopt Intel SGX as Intel currently occupies over 60% of the server
+CPU market [72] and provides the most comprehensive encryp-
+tion, integrity, and freshness guarantees [60]. The implementation
+can be adapted to other TEEs with a similar programming model
+(e.g., ARM TrustZone [86] and RISCV-V Penglai [25]) that sepa-
+rate trusted and untrusted components and export function calls to
+access them securely.
+Our SACK prototype is written in C++ and consists of 19 K lines
+of code. It leverages third-party libraries for major operations, in-
+cluding OpenABE-1.0 [96] for ABE, SGX SDK 2.21 [49] and the
+corresponding SGX SSL [47] for SGX enclave management, and
+OpenSSL 1.1.1u [30] for cryptographic operations. It implements
+HMACs based on SHA3-384 (as in TWEEZER [51]), and symmetric-
+key encryption based on AES-256 in cipher feedback mode. It uses
+xxHash [18] as the hash function for BFs (Section 4.3) and indexes
+the HMACs of per-ILog insert BFs by ILog IDs via a hash map in
+the enclave. We adopt standard performance optimization tech-
+niques, such as parallelizing I/O operations with multi-threading
+and batching multiple reads to a VLog during scans. SACK pro-
+cesses incoming KV operations regardless of whether they originate
+from a single or multiple users, so as to ensure proper functionality
+in multi-user scenarios.
+SACK caches the matched policy IDs inside the EPC for active
+users. If the EPC is full, some cached data can be securely swapped
+out via the SGX page swapping mechanism, which is natively sup-
+ported by SGX without manual intervention.
+SACK can be deployed atop general KV stores. Our evaluation
+focuses on RocksDB [27] (Section 5), yet our current prototype also
+supports other KV stores, including BerkeleyDB [69] with B-tree-
+based and hash-based storage backends, B𝜖-tree-based SplinterDB
+[21], and the LSM-tree-based LevelDB [35]. Our evaluation findings
+also hold for other KV stores.
+5
+EVALUATION
+We evaluate SACK’s performance and resource usage. As there
+is no existing SGX-based KV store that supports dynamic access
+control for more fair comparisons, we mainly compare SACK with
+TWEEZER [51], a state-of-the-art SGX-based KV store that provides
+confidentiality, integrity, and freshness guarantees but lacks dy-
+namic access control and general applicability. TWEEZER extends
+RocksDB [27], which manages KV pairs in the LSM-tree. It protects
+KV pairs with symmetric-key encryption and per-KV-pair HMACs.
+It applies KV separation within each data block (the storage unit
+of an SSTable) and reorganizes key blocks and value blocks for
+fine-grained encryption and authentication, yet it still keeps com-
+plete KV pairs within the LSM-tree. It needs to perform LSM-tree
+compaction and maintain LSM-tree metadata inside the enclave,
+so it cannot be directly applied to general KV stores without re-
+engineering their index structures. In contrast, SACK separates
+value storage from the LSM-tree, significantly reducing the LSM-
+tree size and achieving strong security guarantees without modify-
+ing the index structure (Section 4.1). This design ensures compatibil-
+ity with various KV stores (e.g., hash-based KV stores) (Section 4.7).
+We also compare SACK against ABE in Exp#2 and Exp#6, where
+ABE’s results are referenced from Figure 2 (Section 2.2) due to its
+significantly higher overhead than SACK and TWEEZER.
+5.1
+Methodology
+Testbed. SACK is compatible with both SGXv1 and SGXv2, yet
+the open-source TWEEZER prototype supports SGXv1 only, but
+not SGXv2, as reported by TWEEZER’s authors [64]. Thus, for
+fair comparisons with TWEEZER, we mainly conduct our evalua-
+tion on an SGXv1 server. The server has a six-core Intel Core i5-
+8400 2.8 GHz CPU, 32 GiB RAM, 128 MiB EPC memory, and a 1 TiB
+PCIe 3.0 NVMe SSD. It runs Ubuntu 18.04.6 LTS with Linux kernel
+1135

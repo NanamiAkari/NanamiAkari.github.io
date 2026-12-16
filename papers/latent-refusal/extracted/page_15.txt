@@ -1,0 +1,60 @@
+Dropout Rate
+F1 (%)
+AUC (%)
+Dropout = 0.0
+85.4
+88.0
+Dropout = 0.1
+86.5
+88.4
+Dropout = 0.2 (default)
+87.1
+88.7
+Dropout = 0.3
+85.5
+88.0
+Table 7: Dropout rate ablation on Qwen-3-8B / TriageSQL (4-layer TRGE, layer −16, label smoothing ϵ=0.1).
+Performance is stable across rates 0.1–0.3, peaking at 0.2 (87.1% F1). The narrow variance (±1.6% F1) indicates
+the probe learns distributed rather than brittle features.
+C
+Baseline Experimental Settings
+We evaluate all baselines on Qwen-3-8B and Llama-3.1-8B backbones using bfloat16 precision, with a
+maximum sequence length of 2048 tokens.
+C.1
+Implementation Details
+• Self-Evaluation (P(True)): We convert the question and schema into a declarative statement and
+prompt the model to judge its correctness using a True/False format. The logit of the “True” token
+is used as the answerability score. We use 4-shot prompting (2 answerable, 2 unanswerable) for
+calibration.
+• Semantic Entropy: We sample K = 10 outputs (T = 0.7) and cluster them into semantic
+equivalence classes using an NLI model. For Text-to-SQL, refusal responses are treated as equivalent,
+while SQL queries are compared based on syntactic agreement. The entropy over equivalence classes
+serves as the uncertainty score.
+• CCS (Contrast-Consistent Search): We construct contrast pairs (e.g., “Is correct? Yes/No”) and
+extract hidden states from the last token of the final layer. An unsupervised linear probe is trained to
+satisfy consistency and informative constraints.
+• SAPLMA: We extract the hidden states of the last token across all layers. A multi-layer perceptron
+(MLP) classifier (4096 →256 →128 →64 →1) is trained on a specific layer, selected via grid
+search on the validation set.
+• HaloScope: We leverage an exemplar set to construct a hallucination-related subspace using Singular
+Value Decomposition (SVD). Answerability is predicted by training a classifier on the projection
+scores within this subspace.
+• TSV (Truthfulness Separator Vector): We learn a separator direction in the latent space through
+consistency constraints. The answerability score is derived from prototype similarity after activation
+intervention.
+• Eigenscore: We analyze the spectral statistics of hidden states across multiple samples (N ≥5, T =
+0.7). The eigenvalue distribution of the activation covariance matrix is used to estimate epistemic
+uncertainty.
+• API-based Prompting: We use DeepSeek-Chat with zero-shot instructions to directly judge query
+answerability. Refusal signals are extracted from the text output.
+D
+Algorithm Pseudocode
+Note: Algorithms 4 and 5 describe optional extensions for combined hallucination detection and multi-
+domain adaptation, which are not part of the main results reported in Table 1.
+D.1
+Hidden State Extraction Framework
+D.2
+TRGE Probe Architecture
+D.3
+Training Procedure
+20176

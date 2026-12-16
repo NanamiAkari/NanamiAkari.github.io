@@ -1,0 +1,105 @@
+requests, subjectivity, or linguistic ambiguity. In
+these contexts, Text-to-SQL hallucination refers
+to the generation of executable but semantically
+unfaithful SQL, a frequent risk when models are
+forced to answer unanswerable inputs.
+Accordingly, a production Text-to-SQL system
+must be able to refuse when it cannot answer safely
+and faithfully. Existing refusal strategies, however,
+face a persistent trade-off between reliability and
+efficiency.
+Prompt-based methods instruct the
+model to abstain (e.g., “refuse if unsure”), but
+refusal behavior is brittle under uncertainty and
+can fail precisely when the model hallucinates.
+In contrast, uncertainty-based methods (e.g., self-
+consistency or semantic-entropy style scoring) can
+be more robust, yet often require multiple samples
+and substantial inference overhead. Worse, in Text-
+to-SQL, assessing agreement among candidate pro-
+grams frequently depends on execution to resolve
+semantic equivalence—but executing questionable
+SQL to estimate uncertainty undermines the goal
+of safety gating.
+We observe that semantic information is im-
+plicit in the intermediate layers, which can be
+leveraged for refusal judgment. Meanwhile, ex-
+periments show that the middle layers contain
+the most accurate refusal direction information
+(Skean et al., 2025). Accordingly, we propose LA-
+TENTREFUSAL, a refusal mechanism that makes
+the safety decision before generation by detecting
+refusal signals directly from a frozen LLM’s in-
+ternal hidden states. As illustrated in Figure 1,
+rather than relying on the model’s final output
+(top), LATENTREFUSAL attaches a lightweight
+intermediate-layer probe to predict answerability in
+a single forward pass (bottom). This design yields
+a deterministic, low-latency refusal gate that avoids
+sampling, avoids generating potentially harmful
+SQL, and avoids executing any SQL during the
+decision process.
+A key challenge is that naive probing over
+pooled hidden states is often insufficient for
+schema-conditioned Text-to-SQL: inputs can be
+dominated by lengthy schema descriptions, while
+refusal cues (e.g., a missing column, absent join
+path, or underspecified constraint) are subtle and
+localized. To address this, we introduce the Tri-
+Residual Gated Encoder (TRGE), a probe architec-
+ture designed to suppress schema noise and amplify
+question–schema mismatch signals indicative of
+unanswerability.
+Our contributions are as follows:
+• Problem and constraint formulation for safe
+refusal in Text-to-SQL. We formalize refusal
+as an answerability gating problem under a
+strict safety constraint: the system must decide
+whether to answer before generating or executing
+any SQL, avoiding execution-based uncertainty
+estimation.
+• LATENTREFUSAL: Single-pass latent-signal
+refusal. We propose a mechanism that predicts
+answerability directly from a frozen LLM’s hid-
+den activations. This enables deterministic, low-
+latency refusal decisions in a single forward pass,
+avoiding the overhead of sampling or unsafe
+query execution.
+• TRGE: A probe for sparse refusal cues in
+schema-heavy prompts. We introduce the Tri-
+Residual Gated Encoder (TRGE), a lightweight
+SwiGLU-gated probing architecture designed to
+suppress schema noise and amplify localized
+question–schema mismatch signals that indicate
+unanswerability.
+• Empirical validation and analysis. We evaluate
+LATENTREFUSAL on diverse unanswerable and
+ambiguous Text-to-SQL settings, demonstrating
+improved refusal reliability at near-instruction-
+following cost, and provide ablations and inter-
+pretability analyses that isolate where refusal
+signals emerge in the latent space.
+2
+Related Work
+Unanswerability and ambiguity in Text-to-SQL.
+Real-world Text-to-SQL must handle ambiguous
+questions (multiple valid interpretations) and unan-
+swerable questions (cannot be grounded to the
+available schema/database). Prior work studies
+intention types and fine-grained unanswerability
+categories (Zhang et al., 2020; Wang et al., 2022),
+extends the setting to multi-turn conversations
+(Dong et al., 2024), and benchmarks linguistic
+ambiguity with paired ambiguous/clarified inputs
+(Saparina and Lapata, 2024). In this paper, we
+target a stricter system requirement: a low-latency,
+pre-generation gate that decides whether any SQL
+should be produced.
+Prompt-based refusal and output-based uncer-
+tainty.
+Prompting an LLM to abstain is con-
+venient and training-free, but refusal is prompt-
+sensitive and can fail exactly when the model
+hallucinates, after the system has already entered
+executable-code decoding. Output-based uncer-
+20163

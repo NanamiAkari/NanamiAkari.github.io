@@ -1,0 +1,73 @@
+Algorithm 4 Refusal-Aware Query Classification
+Require: Query q, Context c, LLM M, Probe fθ, Thresholds τr, τh
+Ensure: Decision ∈{ANSWER, REFUSE, HALLUCINATION}
+1: pans ←fref
+θ
+(M(TOK(REFPROMPT(q, c)))(ℓ))
+2: if pans < τr then
+3:
+return REFUSE
+4: end if
+5: r ←M.GENERATE(TOK(ANSPROMPT(q, c)))
+6: phal ←fhal
+θ
+(M(TOK(ANSPROMPT(q, c)) ⊕r)(ℓ))
+7: if phal > τh then
+8:
+return HALLUCINATION
+9: else
+10:
+return ANSWER
+11: end if
+D.5
+Multi-Domain Refusal Training
+Algorithm 5 Multi-Domain Refusal Training
+Require: Domain datasets {Dk}K
+k=1, LLM M, Layer ℓ
+Ensure: Domain-specific probes {fθk}K
+k=1
+1: for each domain k ∈{1, . . . , K} do
+2:
+Hk ←EXTRACTHIDDENSTATES(Dk, M, ℓ)
+3:
+θk ←TRAINPROBE(Hk) {Algorithm 3}
+4:
+F (k)
+1
+←EVALUATE(fθk, Htest
+k
+)
+5: end for
+6: return {fθk}K
+k=1
+D.6
+Model Configuration
+Table 8: TRGE Probe Hyperparameters
+Hyperparameter
+Value
+Input dimension (din)
+4096
+Model dimension (d)
+512
+Number of attention heads
+8
+Number of TRGE layers (N)
+4
+SwiGLU intermediate dimension
+2048
+Feed-forward dimension
+4096
+Dropout rate
+0.2
+Maximum sequence length
+8192
+Epochs
+20
+Optimizer
+AdamW
+E
+Extended Case Study
+We provide an extended case study to demonstrate LATENTREFUSAL’s behavior in a realistic financial
+analysis scenario. Figure 3 illustrates the model’s response to two distinct types of user queries.
+The two queries shown in Figure 3 are translated as follows:
+20178

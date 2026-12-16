@@ -1,0 +1,119 @@
+address this security issue, SACK also inserts deleted keys into the
+update BF during deletes. This ensures that any subsequent reads to
+a deleted key must access the ILogs, enabling the enclave to detect
+the deletion via the ILogs and stop the reads.
+4.4
+Garbage Collection (GC)
+While the KV store has its own GC mechanism, SACK regularly
+performs GC on VLogs and ILogs to reclaim free space from stale
+KV pairs. SACK starts with the GC of ILogs and uses the results
+to guide the GC of VLogs. It also performs GC on BFs to prevent
+their saturation. It ensures confidentiality, integrity, and freshness
+during GC without compromising access control.
+GC of ILogs. To maintain efficient reads to ILogs, SACK performs
+sort-based GC for an ILog to merge the unsorted part into the sorted
+part when the number of KV-metas in the unsorted part exceeds
+a threshold (e.g., 5% of the ILog capacity in our prototype). The
+enclave loads the whole ILog and sorts all KV-metas based on their
+decrypted keys. It removes stale KV-metas and keeps only the latest
+versions based on the sequence numbers of KV-metas. If the latest
+KV-meta is a tombstone (i.e., the key is deleted), the enclave removes
+all KV-metas of the deleted key. Finally, the enclave includes the
+sorted KV-metas into the sorted part and rebuilds the corresponding
+per-ILog insert BF based on all valid keys.
+If the total number of KV-metas in an ILog reaches the capacity,
+SACK performs split-based GC to prevent the ILog from growing
+indefinitely. In the prefix tree, the enclave splits the leaf node cor-
+responding to the ILog into two new leaf nodes and extends the
+prefix length by one bit. It also splits KV-metas into the sorted parts
+of the respective two ILogs, sorted by the decrypted keys. A new
+per-ILog insert BF is built for each new ILog based on all valid keys.
+During the GC of ILogs, the enclave records stale KV-metas
+and tombstones in a temporary file, called GC-Log, which is stored
+outside of the enclave and protected by an in-enclave HMAC against
+tampering.
+GC of VLogs. During idle periods, SACK suspends KV operations,
+and the GC of VLogs removes stale KV pairs based on the GC-Log
+and updates indexes with new KV-metas for remaining KV pairs
+in the affected VLogs. Those remaining KV pairs are written to
+new VLogs and the policy-metadata table is updated. SACK always
+performs the GC of all ILogs first to ensure that stale KV pairs are
+fully removed, and the update BF is reset only after the GC of VLogs
+is completed. The new enclave version is then persisted, and the
+GC-Log and affected VLogs are reclaimed to ensure reliable crash
+recovery (Section 4.5).
+GC of BFs. To prevent BF saturation, SACK rebuilds per-ILog
+insert BFs during ILog GC based on all valid keys in the ILogs.
+It also resets the update BF after VLog GC is completed. All KV
+operations are temporarily suspended until the GC of BFs is done,
+yet the suspension time is very short.
+4.5
+Crash Consistency
+Crash consistency requires a KV store to maintain correct and
+recoverable storage even after a system crash. SACK employs VLogs
+for write-ahead logging as in KV separation [59] and maintains
+crash consistency among the enclave, KV store, VLogs, and ILogs.
+It also maintains integrity and freshness during crash recovery.
+Enclave version 1
+Time
+Enclave version 2
+⋯
+𝑽𝟏
+𝑽𝒏
+𝑽𝒏+𝟏
+𝑽𝒏+𝟐
+Case 1
+Case 3
+Case 2
+VLog meta
+Figure 8: Crash recovery for VLogs.
+Enclave sealing. The contents of in-enclave structures are pro-
+tected by sealing (Section 2.3), yet frequent sealing incurs high
+overhead. Thus, SACK seals the entire enclave and persists the
+sealed enclave at a low frequency (e.g., every hour). It further ap-
+plies sealing to the metadata of any new VLog created and flushed
+(i.e., the VLog ID, policy, and Merkle tree root). It keeps the sealed
+VLog metadata until the sealed enclave is persisted.
+Enclave versioning. SACK keeps an enclave version count (EVC) in
+the enclave to track the number of times the enclave has been sealed.
+When the enclave is sealed, the EVC is incremented and persisted
+in the sealed enclave. The EVC is initialized with a random number
+when the enclave is first created, and is sent to all users during
+enclave sealing. Thus, a user can verify the EVC of the enclave and
+ensure that only the latest enclave is used.
+Crash recovery for ILogs. In crash recovery, SACK unseals the
+latest sealed enclave and recovers ILogs to be consistent with the
+latest sealed enclave. The enclave reads each ILog included in the
+prefix tree (restored from the latest sealed enclave), and verifies
+the HMACs of both sorted and unsorted parts. Note that the GC of
+an ILog may occur after the latest sealing, so the enclave may not
+track removed KV-metas after being unsealed. Thus, the enclave
+uses the GC-Log (Section 4.4) to recover any removed KV-metas.
+Crash recovery for VLogs. Figure 8 shows how SACK handles
+crash recovery for VLogs. Suppose that there exists a sequence of
+VLogs 𝑉1, 𝑉2, · · · , 𝑉𝑛, 𝑉𝑛+1, 𝑉𝑛+2 and a crash happens, and there
+are three cases: (i) 𝑉1, 𝑉2, · · · , 𝑉𝑛are generated before the enclave
+is sealed; (ii) 𝑉𝑛+1 is generated after the sealed enclave and its
+VLog metadata is sealed; and (iii) 𝑉𝑛+2 is generated after the sealed
+enclave, but its VLog metadata is not yet sealed before the crash
+happens. Now, SACK restarts from the crash. It unseals the latest
+sealed enclave, recovers the Ilogs, and checks the consistency of all
+VLogs on disk. It handles the three cases as follows:
+• Case (i): The policy-metadata table in the latest sealed enclave
+records 𝑉1, 𝑉2, · · · , 𝑉𝑛, all of which are persisted. Thus, there is
+no special recovery action.
+• Case (ii): SACK unseals 𝑉𝑛+1’s metadata, and verifies 𝑉𝑛+1 on
+disk based on 𝑉𝑛+1’s Merkle tree. If 𝑉𝑛+1 is valid, SACK decrypts
+all KV pairs in 𝑉𝑛+1, rewrites KV-metas into the KV store and
+ILogs, and updates the VLog ID of 𝑉𝑛+1 and Merkle tree root in
+the policy-metadata table; otherwise, SACK discards the invalid
+𝑉𝑛+1. Note that ILogs (recovered to the latest sealed enclave) now
+have consistent KV-metas with VLog 𝑉𝑛+1.
+• Case (iii): Since SACK cannot verify the authenticity of 𝑉𝑛+2
+without the sealed metadata, it discards 𝑉𝑛+2.
+4.6
+Security Analysis
+We discuss how SACK maintains its security properties (Section 3).
+Confidentiality. An adversary can have access to any data outside
+of the enclave, including external structures (Figure 3 in Section 4.1)
+1134

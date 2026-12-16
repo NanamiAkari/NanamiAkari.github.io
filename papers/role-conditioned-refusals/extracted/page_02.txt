@@ -1,0 +1,110 @@
+models can be safely deployed in enterprise or data-
+sensitive environments.
+Recent work has explored parts of this challenge
+from different directions. OrgAccess (Sanyal et al.,
+2025) builds a synthetic benchmark of organiza-
+tional hierarchies and permissions, showing that
+even strong models like GPT-4.1 struggle to fol-
+low multiple interacting access rules. On the other
+hand, Permissioned LLMs (PermLLM) (Jayara-
+man et al., 2025) fine-tunes models on domain-
+partitioned data (e.g., finance vs. healthcare), cap-
+turing broad domain boundaries but not the fine-
+grained roles that exist within each domain. Sim-
+ilarly, Role-Aware LLMs (Almheiri et al., 2025)
+train models for role-conditioned generation us-
+ing synthetic enterprise data, but rely on small,
+simplified datasets and do not compare different
+enforcement strategies such as prompting, verifica-
+tion pipelines, or fine-tuning.
+Together, these studies have advanced access
+control for language models, yet important gaps
+remain. Most rely on synthetic settings where roles
+and permissions are represented as short text labels
+rather than enforceable rules. As a result, models
+may appear to respect access boundaries but fail
+once tested on real data or detailed policy condi-
+tions. They capture the concept of restriction, but
+not how access control truly works in practice.
+To bridge this gap, we focus on access con-
+trol in Text-to-SQL systems as a controlled and
+verifiable testbed, where permissions can be for-
+mally defined and ground-truth PERMIT/DENY labels
+can be computed deterministically, enabling direct
+comparison of prompting, verification pipelines,
+and fine-tuning. This setup allows us to isolate
+access-control reasoning2 from confounding fac-
+tors such as open-ended generation or subjective
+judgments. While our study centers on Text-to-
+SQL, role-conditioned refusals are not unique to
+this task, and we additionally evaluate generality
+using the OrgAccess benchmark (Appendix F).
+We therefore study role-conditioned refusals and
+ask three central questions: (i) can language models
+balance utility and reliable refusals under realistic
+RBAC policies; (ii) does separating access con-
+trol from response generation through a two-step
+2In this paper, we use the term reasoning to denote policy
+reasoning: the ability of a model to combine user role infor-
+mation, formal access-control policies, and database schema
+constraints to determine whether a request should be PERMIT
+or DENY. We do not propose new reasoning algorithms; rather,
+we evaluate how existing models and system designs apply this
+form of reasoning under realistic access-control conditions.
+pipeline improve the safety–utility trade-off; and
+(iii) can fine-tuning make models more permission-
+aware without harming general performance?
+Guided by this scope, we develop a unified
+framework that integrates both database- and
+organization-level access control.
+We extend
+the Spider (Yu et al., 2018c) and BIRD (Li
+et al., 2024) datasets with PostgreSQL role-
+based permissions, introducing realistic table- and
+column-level restrictions.
+To complement this,
+we incorporate organizational-role prompts from
+OrgAccess (Sanyal et al., 2025), capturing how
+hierarchical roles operate in enterprise settings.
+Within this framework, we compare three system
+designs: (i) zero- and few-shot prompting, (ii)
+a two-step pipeline that separates query genera-
+tion from access verification, and (iii) LoRA-based
+fine-tuning for permission-aware behavior. Our
+evaluation spans multiple model families, includ-
+ing LLaMA 3.1, GPT-4o-mini, Mistral 7B, and
+DeepSeek R1. Overall, we make the following
+contributions in this paper:
+• A unified evaluation framework for role-
+conditioned refusals that tests whether LLMs
+answer when authorized and reliably refuse
+when permissions are absent.
+• Schema-grounded
+RBAC
+extensions
+to
+Spider and BIRD, plus integration with
+OrgAccess,
+covering both database and
+organizational-role settings (Yu et al., 2018c;
+Li et al., 2024; Sanyal et al., 2025).
+• The first systematic comparison of prompting,
+pipeline, and LoRA fine-tuning for access con-
+trol, analyzing utility, refusal accuracy, and
+highlighting persistent errors such as false-
+positive permits and over-refusal.
+2
+Related Work
+Access Control in Traditional Systems (RBAC).
+RBAC has been the dominant framework for
+managing permissions in enterprise systems for
+decades (Sandhu, 1998). By assigning privileges to
+roles rather than individual users, RBAC simplifies
+administration and enforces the principle of least
+privilege: users are limited to the resources and
+operations required for their role. This model is
+widely adopted in databases, applications, and op-
+erating systems, often with extensions such as role
+hierarchies and context-aware policies (Hu et al.,
+2014). Despite its success in traditional software,
+6019

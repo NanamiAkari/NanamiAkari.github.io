@@ -1,0 +1,134 @@
+User ID
+attributes
+PID
+attr|⋯|attr
+𝑲𝑷
+PID
+𝑲𝑷
+⋯
+Figure 4: Entry format in the user-attribute table.
+Enclave
+Disk
+DEK directory
+Policy
+PID
+HMAC
+PID
+ABE(𝑲𝑷, policy)
+VLog ID
+Merkle tree root
+VLog ID
+Merkle tree root
+⋯
+VLog
+Figure 5: Entry format in the policy-metadata table.
+access the KV pair), the administrator updates the corresponding
+policy in the policy-metadata table. SACK supports three types
+of policy updates: (i) changing the current policy to a new policy,
+(ii) transitioning from one policy to another existing policy, and
+(iii) merging two policies into a new policy (i.e., the original two
+policies become sub-trees of the new policy). In all cases, the
+enclave consolidates PIDs, DEKs, and VLogs into the resulting
+policy’s metadata in the policy-metadata table. It also updates
+ABE-protected DEKs with the resulting policy in the DEK direc-
+tory, by first retrieving DEKs based on the PIDs of the policies
+being changed, decrypting the retrieved DEKs with the attributes
+of old policies, and re-encrypting the DEKs with the resulting
+policy using ABE. Furthermore, it traverses the user-attribute
+table to identify the users that currently have access rights to
+the KV pairs under the old policy (based on the PID). It removes
+any cached PID and DEK if a user no longer retains access rights
+under the new policy.
+Both cases achieve lightweight updates of access rights, as the
+currently stored KV pairs are unaffected. To avoid access violations,
+SACK temporarily suspends any requests during updates, but the
+suspension only lasts for a short duration as updates are lightweight.
+Currently, SACK does not support multiple policies for a KV pair.
+When a KV pair is rewritten with a new policy, the previous version
+of the KV pair (under the old policy) will be invalidated, and only
+the latest version is accessible under the new policy.
+4.3
+Data Management
+KV separation. SACK adopts KV separation [59] to support oper-
+ations for general KV stores. It stores the metadata records of KV
+pairs (called KV-metas) in the KV store, while storing encrypted
+KV pairs in multiple append-only value logs (VLogs) in persistent
+storage. Both the keys and values of KV pairs are encrypted for con-
+fidentiality, yet KV pairs should still remain searchable even after
+encryption. Thus, SACK deterministically encrypts the keys of KV
+pairs by the master secret 𝐾𝑀, so that identical unencrypted keys
+are mapped to identical encrypted keys for queries. It also proba-
+bilistically encrypts values by a random initialization vector [23]
+and 𝐾𝑝for the same policy with PID 𝑝, such that identical values
+are mapped to distinct encrypted outputs for semantic security.
+Figure 6 shows KV separation and the VLog structure, where
+each KV pair is converted into a KV-meta and an encrypted KV
+pair. A KV-meta is identified by the encrypted key (encrypted by
+KV pair
+Enc(Key, 𝑲𝑴)
+Enc(Value, 𝑲𝒑)
+Key size
+Value size
+Key size
+VLog ID
+Offset
+KV-HMAC
+KV-meta-HMAC
+Sequence
+Enc(key, 𝑲𝑴) 
+KV store
+VLog
+Encrypted KV pair
+Encrypted KV pair
+…
+Merkle tree
+VLog metadata
+KV-meta
+Encrypted KV pair
+Figure 6: KV separation and VLog data structure.
+𝐾𝑀) and keeps multiple metadata fields for KV pair indexing and
+integrity verification: (i) the encrypted key size, (ii) the VLog ID
+(incremented each time a new VLog is created) for identifying the
+VLog holding the KV pair, (iii) the offset of the KV pair in the VLog,
+(iv) the sequence number of the KV pair, (v) the HMAC of the KV
+pair (called KV-HMAC), and (vi) the HMAC of all above metadata
+fields (called KV-meta-HMAC). Each VLog groups encrypted KV
+pairs under the same policy to mitigate overhead of changing access
+rights to KV pairs (Case 2 in Section 4.3), achieved by updating only
+VLog metadata in the policy-metadata table without traversing and
+updating all affected KV pairs. Each encrypted KV pair in a VLog
+includes the key and value sizes and the encrypted key and value
+(encrypted by 𝐾𝑀and 𝐾𝑝, respectively). Also, each VLog’s end
+stores a Merkle tree formed by the KV-HMACs of all KV pairs in
+the VLog for integrity checking, plus the metadata fields including
+the PID, total KV pair size, and Merkle tree size.
+To mitigate the enclave’s context-switch overhead (Section 2.3),
+SACK adopts buffered writes [59] to trade immediate persistence
+for performance. It maintains VLog buffers in untrusted memory
+to batch small I/Os into a single large I/O. Each VLog buffer tem-
+porarily holds encrypted KV pairs under the same policy (note that
+SGX allows the enclave to directly operate on untrusted memory
+via memory addressing). When a VLog buffer is full, the enclave
+flushes encrypted KV pairs to disk with a single OCall. Also, the
+enclave maintains multiple skip lists to efficiently index unflushed
+KV pairs in VLog buffers (for reads).
+KV-meta indexing. Keeping KV-metas in the KV store faces two
+challenges. First, encrypting the keys of KV pairs disrupts the order-
+ing of the original unencrypted KV pairs, thereby hindering scans.
+Second, verifying the freshness of a KV pair becomes infeasible, as
+an adversary can compromise the KV store to return an older KV-
+meta version and break freshness. Note that HMACs in KV-metas
+cannot ensure freshness, as old KV-metas still have valid HMACs.
+SACK separately manages KV-metas in multiple on-disk index
+logs (ILogs), each containing KV-metas whose unencrypted keys
+share a common prefix. Figure 7 shows the ILog layout. Each ILog
+is identified by an ILog ID (incremented each time when an ILog is
+created) and comprises a sorted part and an unsorted part. The sorted
+part contains all KV-metas sorted by unencrypted keys for fast reads,
+while the unsorted part contains newly inserted KV-metas in an
+append-only manner to support fast writes. The unsorted part is
+merged into the sorted part when its number of KV-metas exceeds
+a threshold, while each ILog has a capacity (i.e., the maximum
+number of KV-metas that can be stored) and is split in GC when
+the capacity is reached (Section 4.4).
+1132

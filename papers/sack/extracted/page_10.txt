@@ -1,0 +1,170 @@
+Table 1: Exp#3 (Performance breakdown). We show the average re-
+sults (in milliseconds/MiB) and 95% confidence intervals for different
+steps of writes and reads.
+Steps
+Writes
+Generate KV-meta
+19.66±0.04
+Encrypt KV pairs
+23.08±0.09
+Build Merkle tree
+3.48±0.02
+Update BFs
+32.15±0.13
+Flush VLogs
+0.72±0.10
+Update ILogs
+70.81±0.14
+Update KV store
+3.99±0.07
+Steps
+Reads
+Query BFs
+4.78±0.04
+Fetch KV-meta
+Query KV store
+33.22±0.55
+Query ILogs
+477.42±13.61
+Read value from VLog
+38.16±0.08
+Access control checking & Decryption
+16.46±0.07
+Verify integrity and freshness
+42.56±0.08
+Steps
+Scans
+Query ILogs
+34.59±0.10
+Read values from VLogs
+55.35±0.21
+Access control checking & Decryption
+10.06±0.02
+Verify integrity and freshness
+15.66±0.04
+Steps
+GC
+GC of ILogs
+6.43±0.08
+GC of VLogs
+45.16±1.55
+each KV-meta and performs HMAC verification. Nevertheless, the
+BFs significantly save access to ILogs in reads (Exp#8).
+In contrast, scans read 100 sequential KV pairs at a time (0.1 MiB
+per scan), while reads fetch one KV pair (1 KiB) per operation. Thus,
+the most time-consuming step for scans is reading values scattered
+across multiple VLogs, even for sequential keys. The overhead is
+exacerbated by the large data transfers between the enclave and
+untrusted memory, which amplify context-switch ovrehead due to
+the limited EPC size. On the other hand, querying ILogs is faster in
+scans than in reads, since ILogs store contiguous KV-metas. Also,
+the access control checking, decryption, and integrity verification
+are faster in scans than in reads, as their processing can be batched
+for multiple values.
+For GC, ILog GC is efficient, while VLog GC is more time-
+consuming as it needs to verify data integrity and update the KV-
+metas of valid KV pairs in both ILogs and the KV store. VLog GC
+runs in system idle periods to limit its overhead to normal opera-
+tions (Section 4.4).
+Exp#4 (Crash recovery performance). We evaluate SACK’s
+crash recovery performance. We load 64 M 1-KiB KV pairs into
+SACK and issue 5 M writes as in Exp#2. We crash SACK after issu-
+ing about 2.5 M writes using the kill -9 processID command.
+We restart SACK to initiate recovery and measure the times of
+various recovery steps. Table 2 shows SACK’s crash recovery per-
+formance. The enclave unsealing, ILog recovery, and VLog recovery
+account for 1.3%, 38.6%, and 60.1% of total recovery time. During
+VLog recovery, ILog updates are the most time-consuming step as
+they involve HMAC recalculations and KV-meta rewriting.
+Table 2: Exp#4 (Crash recovery performance). We show average
+latencies and 95% confidence intervals for different steps.
+Steps
+Time
+Unseal enclave
+6.68 ± 0.06 s
+Recover ILogs
+194.72 ± 0.66 s
+Recover VLogs
+Fetch KV pairs
+15.73 ± 2.86 s
+Decryption
+31.32 ± 3.60 s
+Verify KV pairs
+45.42 ± 5.23 s
+Update BFs
+40.94 ± 4.94 s
+Update ILogs
+101.73 ± 14.06 s
+Update KV store
+10.32 ± 1.07 s
+Recovery time
+504.69 ± 38.64 s
+25.6
+64.0
+23.7
+27.5
+6.65
+6.93
+1.19
+6.07
+ 0
+20
+40
+60
+write
+read
+scan
+update
+Paging (M/s)
+TWEEZER
+SACK
+   0
+ 500
+1000
+0
+25
+50
+75
+100
+Time (%)
+Paging (M/s)
+TWEEZER
+SACK
+(a) Average paging rates
+(b) Paging rate in reads
+Figure 11: Exp#5 (Enclave usage).
+Exp#5 (Enclave usage). We analyze SACK’s EPC usage, assuming
+a scenario of 64 M 1-KiB KV pairs, 1,000 users with 16 attributes
+each, and 216 policies. The EPC usage is calculated based on the
+following persistent data structures:
+• User-attribute table: We assume 4 bytes for the user ID and
+16 bytes for an attribute string. We do not consider the cached
+PIDs and DEKs. Thus, the user-attribute table size is (4 + 16 × 16
+(attributes)) × 1,000 (users) ≈0.25 MiB.
+• Policy-metadata table: We assume 256 bytes for a policy string
+(using 16 attributes), 4 bytes for a PID, 48 bytes for a DEK HMAC,
+4 bytes for a VLog ID, and 48 bytes for a Merkle tree root, and
+each policy corresponds to one VLog. The policy-metadata table
+size is (256 + 4 + 48 + 4 + 48) (bytes) × 216 (policies) = 22.5 MiB.
+• Prefix tree: We assume 4 bytes for each ILog ID, 4 bytes for each
+size entry, 4 bytes for the number of KV-metas, and 48 bytes
+for HMAC in both sorted and unsorted parts. Thus, each leaf
+node has 116 bytes. Also, each non-leaf node has 24 bytes (three
+pointers for referencing the parent node and two child nodes).
+Assuming 64 M KV pairs and 1,000 KV-metas in each ILog, there
+are 64 K ILogs, which imply 64 K leaf nodes and 64 K non-leaf
+nodes for a binary prefix tree. The prefix tree size is about 8.5 MiB.
+• SACK BFs: We assume 17 MiB (1 MiB for the in-enclave LRU
+cache for per-ILog insert BFs and 16 MiB for the update BF).
+Additionally, HMACs (48 bytes each) for per-ILog insert BFs are
+indexed by 64 K ILog IDs (4 bytes each) and account for (4 + 48)
+(bytes) × 64 K ≈3.3 MiB. The total size is 20.3 MiB.
+We do not consider skip-lists for indexing KV pairs in VLog
+buffers (Section 4.3) as they are temporary (with less than 1 MiB of
+EPC). Thus, the total EPC size for SACK’s persistent data structures
+is about 51.6 MiB.
+We also evaluate the EPC paging overheads of TWEEZER and
+SACK. We use sgxtop [29] to measure the page rate in Exp#2
+(a higher paging rate means higher overhead). Figure 11 shows
+that SACK reduces the EPC paging rate of TWEEZER by 74.0%,
+1137

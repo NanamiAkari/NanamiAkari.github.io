@@ -1,0 +1,126 @@
+CIDR’26, January 18-21, 2026, Chaminade, USA
+Russo et al.
+Semantic Operators
+Our Prototype
+Deep Research (CodeAgent)
+Our Prototype
+Q: “What is the ratio of identity theft reports in 2024 vs. 2001?
+Round the answer to 4 decimal places”
+Q: Compute the sender, subject, and summary of every email which contains a 
+firsthand discussion of the Raptor business transaction.
+# search for files w/thefts
+ds = pz.Dataset(“legal/”)
+ds = ds.filter(“identity theft #”)
+files = out.run().to_df()
+# use Python to extract stats
+2001_thefts = …
+2024_thefts = …
+ratio = 2024_thefts/2001_thefts
+print(f”{ratio:.4f}”)
+# filter for files with “Raptor”
+raptor_files = []
+for file in os.listdir(“emails/”):
+if “raptor” in file.lower():
+…
+# spot-check files with “Raptor”
+for file in raptor_files[:3]:
+print(file)
+# set final files and compute fields
+final_files = [“file1.txt”, …]
+…
+F1: 0.51 || Cost: $0.08 || Latency: 37s 
+Pct. Err: 0.17 || Cost: $1.7 || Latency: 215s
+ds = pz.Dataset(“emails/”)
+ds = ds.filter(“refers to Raptor..”)
+ds = ds.filter(“is firsthand..”)
+ds = ds.map([
+“sender”, “subject”, “summary”
+])
+# run optimized program 
+out = ds.optimize_and_run()
+print(out.to_df()
+F1: 0.99 || Cost: $0.87 || Latency: 546s
+Import palimpzest as pz
+# write PZ program for query
+ds = pz.Dataset(“legal/”)
+ds1 = ds.filter(“2024 identity thefts”)
+ds2 = ds.filter(“2001 identity thefts”)
+ds3 = ds1.join(ds2).map(“ratio”)
+# run optimized program 
+out = ds3.optimize_and_run()
+print(out.to_df()
+Pct. Err: 0.00 || Cost: $1.2 || Latency: 583s
+ds = pz.Context(“emails/”)
+ds = ds.compute(query_str)
+ds = pz.Context(“legal/”)
+ds = ds.compute(query_str)
+Figure 1: (Left) An example query from the Kramabench dataset which a handcrafted semantic operator program struggles to
+perform well on. Our prototype iterates between executing optimized semantic operator programs and writing Python code to
+identify the correct statistics and compute the final ratio. (Right) An example query on the Enron email dataset. An open Deep
+Research system achieves low recall (and F1-score) because it filters the data using simplistic Python code and only returns the
+few emails which it manually validates. Our prototype writes an optimized semantic operator program to process the entire
+dataset thus improving recall and F1-score.
+system achieves high precision and low recall by writing Python
+code to search for certain keywords and then manually reading
+and verifying a few of those emails. By comparison, a handcrafted
+semantic operator program can answer this query almost perfectly.
+While the Deep Research system’s high-level query plan—filter
+for potentially relevant emails and verify that they satisfy the
+query—is not unreasonable, its execution of the query plan is poor.
+Especially when processing large datasets, we observe that Deep
+Research agents have a tendency to “take shortcuts" and do not
+consider expensive strategies such as reading every file to apply
+the filter predicate. Another common failure mode involves the
+agent terminating prematurely before it has fully executed its plan,
+which has also been observed elsewhere [4].
+Goal. Hence we argue, that an ideal runtime for AI-driven analyt-
+ics would utilize the strengths of Deep Research, semantic operators,
+and OLAP analytics systems. This runtime would share Deep Re-
+search’s flexibility to write an initial query plan, iteratively execute
+Python code and use tools, and dynamically update its query plan
+in response to observations. It would also share semantic operator
+systems’ ability to optimize their query plans automatically, us-
+ing cost-based optimization [24], query rewrites [26], and physical
+operator optimizations [20]. Finally, this runtime should leverage
+structured information, possibly generated from unstructured data,
+which it can then query using SQL. This functionality is especially
+important in analytics settings where many queries are issued
+against the same data lake and future queries can reuse structured
+tables which are generated to answer previous queries.
+Our Approach. As a first step towards building a unified run-
+time for AI-driven analytics, we created a prototype which aims
+to combine the flexibility of Deep Research with the optimized
+execution of semantic operators and SQL. Our prototype extends
+the Palimpzest framework [17] in three key ways. First, we intro-
+duced two new semantic operators: compute and search, which
+are physically implemented with agents that can plan their execu-
+tion, write code, and use tools. Crucially, each operator is provided
+with a tool that can execute a natural language instruction with
+an optimized semantic operator program. This imbues each agent
+with the ability to execute optimized query plans as part of its more
+dynamic planning and execution.
+For example, on the right-hand side of Figure 1, our prototype
+implements the Enron email query by passing the query string to a
+compute operator. The operator performs a few data exploration
+steps (not shown) before invoking its tool for writing a semantic
+operator program. That program ultimately executes with near-
+perfect accuracy, and—as shown in our evaluation in Section 4—is
+more efficient than providing an open Deep Research system with
+unoptimized semantic operators as tools.
+Second, we extended Palimpzest’s Dataset abstraction, to sup-
+port access methods beyond iteration over a set of records. Specifi-
+cally, we added support for users to provide their own indexing and
+top-k methods on top of their custom datasets. This more general
+abstraction for data access, which we call a Context, also contains
+a natural language description of the data it encompasses. Finally,
+users may also add their own tools to the Context to enable agents
+to interact with data in more bespoke ways. Such tools can include
+additional data access methods (e.g., a web search tool or a sec-
+ondary index over a data lake), as well as methods for data cleaning,
+data visualization, etc.
+Third, inspired by the use of materialized views in OLAP databases,
+we introduce a mechanism for indexing Contexts that are mate-
+rialized during query execution. Each time a compute or search
+operator executes an instruction it generates a new Context, which
+is akin to a materialized view over the original Context. In an effort
+to leverage past query execution(s) to optimize new queries, we

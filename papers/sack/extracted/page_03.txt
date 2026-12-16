@@ -1,0 +1,114 @@
+performance. We focus on Intel SGX [49], which is supported by
+modern cloud providers [48] and Intel Xeon platforms [77]. SGX
+enables target applications to create their own shielded environ-
+ments for fine-grained security protection, in contrast to other
+high-overhead TEE technologies (e.g., AMD SEV [2] and Intel TDX
+[46]) that create secure virtual machines (VMs) to run target appli-
+cations. Even though VM-based TEE technologies can be used with
+lightweight secure VMs [55], they still incur higher overhead than
+SGX due to larger protection scopes.
+SGX basics. SGX maintains an enclave, a trusted environment that
+ensures the confidentiality and integrity of in-enclave contents
+via hardware protection. An enclave is hosted inside an isolated
+memory region called the enclave page cache (EPC), with a maximum
+size of 256 MiB in the earlier generation SGXv1 [43] and 512 GiB in
+the latest generation SGXv2 [45]. SGX provides two functions for
+secure interactions between applications in untrusted memory and
+the enclave: (i) enclave calls (ECalls), which allow applications to
+securely access in-enclave contents, and (ii) outside calls (OCalls),
+which allow the enclave to access external resources. Both ECalls
+and OCalls incur substantial context-switch overhead [39].
+SGX supports remote attestation [49], which allows a remote
+entity to cryptographically verify an enclave’s integrity and confirm
+that the enclave contains correct, unmodified code and data. Upon
+successful verification, a secure channel is established between
+a user and the enclave, and the user can securely access enclave
+services [49]. Note that remote attestation can be performed each
+time when a user connects to the enclave, and the secure channel
+is maintained throughout the session. If the connection is lost, the
+user can re-establish the channel via remote attestation.
+For crash tolerance, applications can securely persist in-enclave
+contents to external storage via sealing, in which an enclave gener-
+ates a secret sealing key for encrypting and authenticating data to be
+persisted [49]. To recover in-enclave contents from crashes, appli-
+cations can restart the enclave, which decrypts sealed data with the
+same sealing key. The sealing key is bound to the specific hardware
+on which it was created on, so as to prevent direct migration of
+sealed data to a different machine. This hardware dependency is
+also enforced in public cloud services that support SGX [17].
+Can simple access control work? SGX enables secure and effi-
+cient ABAC by hosting attribute and policy management within
+an enclave. The enclave securely maintains user attributes, verifies
+user authenticity via secure channels (e.g., SSL/TLS), and enforces
+access control based on policy trees. If access is allowed, the enclave
+securely processes authorized requests with the persistent KV store,
+thereby mitigating ABE’s performance and storage overheads. Note
+that we do not consider putting the whole KV store inside the en-
+clave (even with the large EPC size in the latest SGXv2 generation),
+as it cannot handle the increased data volume and address data
+persistence (which SGX does not support).
+One naïve approach of implementing ABAC is to directly embed
+a policy identifier with each KV pair and keep the policy verification
+logic inside the enclave. This follows the idea of traditional POSIX-
+based access control for file systems [38], where a static set of access
+policies is attached to each file. However, this naïve approach is
+inadequate for KV storage, which has no hierarchical namespace
+for organizing access rights as in file systems, and incurs highly
+expensive access right updates under dynamic access control. For
+example, if two access policies are merged into one, the naïve
+approach needs to scan the entire KV store and update the identifier
+for each affected KV pair. This leads to significant I/O overhead.
+3
+SECURITY GOALS
+SACK aims for four security properties: (i) confidentiality, KV pairs
+are encrypted in storage to prevent unauthorized access; (ii) in-
+tegrity, any unauthorized change to attributes, policies, and KV
+pairs is detectable; (iii) freshness, all operations are performed using
+the latest attributes, policies, and KV pairs; and (iv) dynamic ABAC,
+attributes and policies can be securely renewed.
+We consider an adversary that can compromise the KV store
+and one or multiple users. We host the enclave alongside the KV
+store. Even if the adversary compromises the KV store, it cannot
+access any in-enclave contents, but can access contents outside of
+the enclave, monitor ECall/OCall interactions, and tamper with KV
+pairs in storage. In addition, the adversary can compromise both
+the KV store and some users to launch collusion attacks, where
+the compromised KV store returns unauthorized KV pairs to the
+compromised users whose access rights have been revoked.
+We make the following security assumptions. Users can authen-
+ticate the enclave via remote attestation (Section 2.3), while the
+enclave can authenticate users (e.g., via SSL/TLS). The enclave ex-
+ports ECalls to add or remove users and dynamically update access
+rights for existing users and KV pairs. We do not consider access
+pattern leakage, from which an adversary can learn if two requests
+are from the same or different keys. We can mitigate such leak-
+age via oblivious RAM [1, 34, 85], yet the performance overhead
+of oblivious RAM is significant and can reach 83× in SGX imple-
+mentation [1]. We also do not consider denial-of-service attacks,
+which can be defended by rate-limiting requests issued by a user
+[63]. Furthermore, we do not consider known SGX vulnerabilities
+[13, 50, 87], which are already fixed by Intel [44] and protected by
+existing countermeasures [67, 70, 76].
+4
+SACK DESIGN
+4.1
+Design Goals and Overview
+SACK enhances existing SGX-based KV stores (e.g., [8, 51]) with
+dynamic ABAC and general applicability, while preserving their
+core security features (i.e., confidentiality, integrity, and freshness).
+It aims for the following design goals.
+• Security guarantees: SACK achieves confidentiality, integrity,
+freshness, and dynamic ABAC (Section 3).
+• Efficient use of SGX: While SGXv2 supports a huge EPC size
+(Section 2.3), the actual available EPC space is limited by host
+memory. Thus, SACK carefully manages attributes and any meta-
+data inside the enclave, while limiting ECall/OCall overhead.
+• Low storage overhead: SACK should limit storage overhead intro-
+duced by security measures (e.g., encryption keys and metadata),
+and allow reclaiming the storage space of stale KV pairs, while
+preserving security guarantees.
+• Crash consistency: SACK must still ensure crash consistency of
+both in-enclave contents and KV storage.
+• General applicability: SACK is compliant with general KV stores
+and uses only the standard KV interface for storage management.
+1130

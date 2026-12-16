@@ -1,0 +1,112 @@
+Deep Research is the New Analytics System:
+Towards Building the Runtime for AI-Driven Analytics
+CIDR’26, January 18-21, 2026, Chaminade, USA
+enabled Palimpzest’s query optimizer to retrieve previously mate-
+rialized Contexts which achieve high similarity to new compute
+and search instructions.
+Contributions. In this paper we present a vision for building a
+new runtime for AI-driven analytics that combines the efficiency
+of SQL and semantic operators with the power and flexibility of
+Deep Research systems. In particular, we:
+• Extend Palimpzest to include search and compute operators
+which support iterative execution patterns commonly found
+in Deep Research. (Section 2.)
+• Introduce a new Context abstraction, which enables more
+dynamic access patterns in Palimpzest. (Section 2.)
+• Describe physical and logical optimizations for search and
+compute operators. (Section 3.)
+• Demonstrate that our prototype can execute an evaluation
+query that semantic operators struggle to process. (Section 4).
+• Demonstrate that our prototype achieves 1.95x better F1-
+score than an open Deep Research system on a query from
+Kramabench, and achieves cost and runtime savings of 76.8%
+and 72.7%, respectively, relative to a Deep Research system
+which uses semantic operators as tools. (Section 4).
+2
+OVERVIEW
+We present an overview of our prototype. First, we provide a quick
+background on implementing analytical queries with semantic op-
+erators and Deep Research systems. Then we describe our new
+Context abstraction as well as the search and compute operators
+which enable agents to execute optimized semantic operator pro-
+grams. Finally, we discuss the addition of a ContextManager which
+indexes materialized Contexts so that they may be used to optimize
+future queries.
+2.1
+Analytical Queries with Semantic Operators
+and Deep Research systems
+Recent work has focused on using semantic operators to execute an-
+alytical queries over unstructured datasets [1, 17, 18, 20, 25, 26, 30].
+Unlike relational operators which are specified with SQL expres-
+sions, these operators are specified in natural language and are
+useful for a range of document processing tasks [17, 20, 24]. How-
+ever, similar to their relational counterparts, semantic operators
+have iterator execution semantics which make them inefficient for
+many queries. For example, in the semantic operator program on
+the left-hand side of Figure 1, the first semantic filter will process
+all 132 files in the dataset even after it has found the number of
+identity thefts in the year 2024.
+By contrast, Deep Research systems are capable of writing ex-
+ecution plans which enable them to more efficiently access the
+data they need. For example, on the same query a SmolAgents
+CodeAgent will list all 132 files and use information in the filename
+to determine which file(s) to read. However, while Deep Research
+agents are adept at writing query plans, their execution of these
+plans is often suboptimal. For example, an agent may generate a
+plan to read every file until it finds the file with identity thefts in
+2024, and then give up on reading the dataset after the fourth or
+fifth file. These observations led us to consider whether we could
+combine the optimized execution of semantic operators with the
+planning and dynamic execution of Deep Research agents.
+2.2
+Context Class
+In order to support more efficient query execution patterns, we
+created a new Context abstraction in Palimpzest. This abstraction,
+illustrated in Figure 2, inherits from Palimpzest’s Dataset class
+which means it automatically supports iterator execution. Addition-
+ally, the Context class also exposes an index method which allows
+programmers to define key-based point lookups and/or vector-
+based search on their own dataset(s). Programmers can also define
+custom tools which are relevant for their dataset. For example, a
+programmer working with time-series data might expose tools for
+accessing sequence data at different sample frequencies. Finally, the
+Context class also has a description field (“desc"), which contains
+a natural language description of the dataset’s contents.
+While supporting various access methods, tools, and a descrip-
+tion may seem arbitrary, these features are essential for enabling
+agents to interact with the dataset. By exposing iterator and index-
+based access methods, agents can make informed decisions about
+which access pattern to use when executing a given query. In the
+example from before, an agent may decide to use an embedding-
+based lookup to search for files with the number of identity thefts
+in 2024. Then, based on the result of its search, it can either use
+the information that was returned or resort to iterating over the
+entire dataset. Furthermore, detailed descriptions can assist agents
+in deciding which file(s) within a Context are likely to contain the
+information they need.
+2.3
+Compute and Search Operators
+While the Context abstraction may be useful for agents, leveraging
+this abstraction requires building an operator which actually uses
+an agent. To address this, we set out to create a logical operator
+which could be compiled by Palimpzest and physically implemented
+with an agent. Ultimately, our experience trying to execute various
+queries from Kramabench [15] led us to create two logical operators:
+one for compute and one for search. Each operator takes a Context
+as input, but they have slightly different semantics: the compute
+operator seeks to generate a specific output, whereas the search
+operator tries to find information which can be used to enrich a
+Context’s description. Finally, given the widespread adoption of
+SmolAgent’s CodeAgent, we decided to have a CodeAgent to serve
+as our physical implementation for each logical operator.
+We illustrate the functionality of these new operators in Figure 2.
+The program on the left-hand side of the diagram creates an initial
+Context object, which includes a natural language description of
+the data along with support for indexing and tool use. The search
+operator takes the Context as input, and uses its description, tools,
+and data access methods to search for information on identity thefts.
+The operator outputs a new Context and updates its description to
+contain (a summary of) its search execution trace. This Context is
+then fed into a compute operator, which reads the description and
+uses the tools and access methods to compute the number of thefts
+in 2024.

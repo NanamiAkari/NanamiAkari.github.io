@@ -1,0 +1,143 @@
+Deep Research is the New Analytics System:
+Towards Building the Runtime for AI-Driven Analytics
+CIDR’26, January 18-21, 2026, Chaminade, USA
+Table 1: compute achieves lower error than a handcrafted
+semantic operator program written in Palimpzest. In trials
+where the semantic operator program returned multiple out-
+put ratios, we averaged the percent errors for each ratio.
+System
+Pct. Err.
+Cost ($)
+Time (s)
+Sem. Ops
+17.00%
+1.66
+215.2
+CodeAgent
+27.56%
+0.03
+77.0
+PZ compute
+0.02%
+1.17
+583.0
+could outperform a handcrafted semantic operator program on
+an interactive data analytics tasks. For this evaluation, we use the
+legal-easy-3 query from the Kramabench [15] dataset. For our
+baselines, we handcrafted a Palimpzest program and a SmolAgents
+CodeAgent equipped with tools for listing and reading files. For
+our prototype, we execute the compute operator by simply passing
+in the query string as the natural language instruction.
+We ran each system on the evaluation query three times and
+report the average percent error, cost, and runtime. The results
+from our evaluation are shown in Table 1.
+Overall, our prototype’s compute operator achieved the low-
+est percent error across all three systems. The semantic operator
+program was able to compute the correct ratio in all three trials,
+however in two trials it also computed a second ratio due to an
+errant file returned by one of its semantic filters. The CodeAgent
+often struggled to find the correct file in the dataset, and would
+return spurious ratios which it computed from the information it
+found in non-ground truth files. Finally, our prototype was able to
+effectively answer the query by writing optimized PZ programs to
+search for information on identity thefts in 2024 and 2001, before
+computing the final result in Python.
+Our Prototype Outperforms Open Deep Research. For our
+second experimental claim, we sought to demonstrate that our
+prototype’s compute operator could leverage its ability to write op-
+timized PZ programs to outperform a SmolAgents CodeAgent. For
+the evaluation, we recreated a document processing task from [17]
+in which each system has to filter for emails matching two natural
+language predicates. For our baselines, we use two CodeAgents:
+the first CodeAgent is equipped with tools for listing and reading
+files, while the second agent (CodeAgent+) is additionally equipped
+with tools for applying (unoptimized) semantic filters and maps.
+For our prototype, we execute the compute operator by passing in
+the query string as the natural language instruction.
+We ran each system on the evaluation query three times and
+report the average quality, cost, and runtime. We implemented each
+system with GPT-4o and used GPT-4o in CodeAgent+’s semantic
+operator tools as well. The results from our evaluation are shown in
+Table 2. Overall, our prototype’s compute operator achieved near
+perfect output quality while saving 76.8% on cost and 72.7% on
+runtime relative to CodeAgent+ which manually invokes semantic
+operators. We observe that the CodeAgent without semantic opera-
+tors is cheap and fast, but fails to achieve good quality (i.e. F1-score)
+on the objective. The agent’s low quality—driven by poor recall of
+relevant emails—is a result of its tendency to rely on simple filter
+heuristics (e.g., regular expressions) and manual reading to identify
+emails that are relevant.
+Table 2: compute writes optimized Palimpzest programs that
+achieve higher quality than a naive CodeAgent. compute
+achieves the same quality as a CodeAgent with semantic op-
+erators as tools (CodeAgent+), however compute’s optimized
+execution results in > 70% cost and runtime savings.
+System
+F1
+Recall
+Prec.
+Cost ($)
+Time (s)
+CodeAgent
+50.53%
+46.15%
+88.89%
+0.08
+37.0
+CodeAgent+
+98.67%
+97.44%
+100%
+3.76
+1,999.9
+PZ compute
+98.67%
+97.44%
+100%
+0.87
+546.2
+Providing CodeAgent+ with semantic operators as tools helps
+the agent overcome the aforementioned recall issue. By invoking
+semantic map and filter operations, CodeAgent+ guarantees that
+every email is read and processed by an LLM. This leads to a sig-
+nificant boost in quality, however it also increases the cost and
+runtime of the system. Unfortunately, much of the increase in the
+cost and runtime is due to inefficient use of semantic operators. For
+instance, CodeAgent+ often executed multiple semantic filters in
+sequence without checking the output of the first semantic filter
+before executing the subsequent one(s).
+Finally, our compute operator wrote correct Palimpzest programs
+in all three trials. These programs were immediately more efficient
+than those written by CodeAgent+ because Palimpzest’s execution
+engine did not perform redundant computation on filtered emails.
+Furthermore, Palimpzest’s query optimizer was able to use cheaper
+models for some of the semantic operators, thus yielding additional
+cost and runtime savings.
+5
+RELATED WORK
+Deep Research Systems—which answer natural language questions
+over large datasets using a combination of LLM planning, tool use,
+code execution, and reasoning—have become increasingly popular
+for data analytics tasks. In a span of five months, OpenAI, Anthropic,
+Google, Perplexity, and xAI [3, 9, 19, 21, 32] all released private
+offerings to their combined hundreds of millions of users. Since
+then, researchers in industry and academia have sought to replicate
+the performance of these systems.
+Some of the more prominent open source offerings include
+LangChain’s Open Deep Research [16] and HuggingFace’s SmolA-
+gents Open Deep Research [28]. LangChain’s system uses LLMs
+(agents), search tools, and MCP server(s) in three modular phases
+to scope, research, and write a final report for the user’s question.
+HuggingFace’s system uses its CodeAgents [27] to iteratively plan,
+use tools, and execute Python code in order to answer the user’s
+question. Recent work has also focused on building agentic systems
+for data science [6, 10, 31]. While our prototype similarly makes use
+of agents to answer analytics queries, it places an emphasis on the
+use of cost-based optimization by (1) providing these agents with a
+tool for writing optimized Palimpzest programs and (2) enabling
+the query optimizer to reuse previously materialized Contexts.
+Another recent line of work focuses on optimizing and executing
+analytics queries over unstructured data with semantic operator
+systems [1, 17, 18, 20, 25, 26, 30]. Palimpzest [17, 24] uses a multi-
+armed bandit sampling algorithm to gather statistics on operator
+performance before using cost-based optimization to optimize the

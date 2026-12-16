@@ -1,0 +1,87 @@
+Findings of the Association for Computational Linguistics: ACL 2026, pages 20162–20179
+July 2-7, 2026 ©2026 Association for Computational Linguistics
+LatentRefusal: Latent-Signal Refusal for Unanswerable Text-to-SQL
+Queries
+Xuancheng Ren
+Shijing Hu
+Zhihui Lu*
+Jiangqi Huang
+Fudan University
+{xcren25, sjhu24, 25213050189}@m.fudan.edu.cn, lzh@fudan.edu.cn
+Qiang Duan
+Pennsylvania State University Abington College
+qduan@psu.edu
+Abstract
+In LLM-based Text-to-SQL systems, unan-
+swerable and underspecified user queries may
+generate not only incorrect text but also exe-
+cutable programs that yield misleading results
+or violate safety constraints, thus posing a
+major barrier to safe deployment.
+Existing
+refusal strategies for such queries either rely
+on output-level instruction following, which
+is brittle due to model hallucinations, or on
+estimating output uncertainty, which adds com-
+plexity and overhead. To address this challenge,
+we first formalize safe refusal in Text-to-SQL
+systems as an answerability-gating problem,
+and then propose LATENTREFUSAL, a latent-
+signal refusal mechanism that predicts query
+answerability from intermediate hidden acti-
+vations of an LLM. We introduce the Tri-
+Residual Gated Encoder (TRGE), a lightweight
+probing architecture, to suppress schema noise
+and amplify sparse, localized question–schema
+mismatch cues that indicate unanswerability.
+Extensive empirical evaluations across diverse
+ambiguous and unanswerable settings, together
+with ablations and interpretability analyses,
+demonstrate the effectiveness of the proposed
+scheme and show that LATENTREFUSAL pro-
+vides an attachable, efficient safety layer for
+Text-to-SQL systems. Across four benchmarks,
+LATENTREFUSAL achieves an average F1 of
+88.5% and 88.8% on Llama-3.1-8B and Qwen-
+3-8B respectively, while adding ∼2ms probe
+overhead.
+1
+Introduction
+Large language models (LLMs) have broadened
+access to data analytics by translating natural
+language questions into executable SQL (Text-
+to-SQL) (Sun et al., 2024; Gao et al., 2024; Liu
+et al., 2024). However, in real deployments (e.g.,
+finance, healthcare, security), practical adoption
+is constrained by a safety-critical failure mode:
+* Corresponding author.
+Figure 1: Comparison of refusal paradigms in Text-to-
+SQL systems. Top: Traditional prompt-based methods
+rely on the LLM’s decoded output to decide refusal,
+which is brittle under uncertainty and can fail when
+the model hallucinates plausible but incorrect SQL.
+Bottom:
+LATENTREFUSAL detects refusal signals
+directly from the frozen LLM’s intermediate hidden
+states before any SQL generation, enabling a single-
+pass, deterministic, and low-latency safety gate without
+generating or executing potentially harmful queries.
+unreliable behavior under unanswerable or under-
+specified queries. Such queries may require non-
+existent schema elements, admit multiple plausible
+interpretations, fall outside the database scope, or
+depend on subjective criteria. When optimized
+for helpfulness, LLMs can still produce plausible-
+looking SQL that is semantically incorrect. Unlike
+open-ended dialogue, where hallucinations mainly
+yield incorrect text, Text-to-SQL hallucinations
+yield executable programs, which can silently cor-
+rupt reports, trigger privacy violations, or cause
+costly operational incidents (Huang et al., 2023; Ji
+et al., 2023).
+Throughout this paper, we define answerable
+queries as those resolvable to a unique, valid SQL
+statement given the schema. Conversely, we use
+unanswerable to broadly encompass queries suffer-
+ing from missing schema elements, out-of-scope
+20162

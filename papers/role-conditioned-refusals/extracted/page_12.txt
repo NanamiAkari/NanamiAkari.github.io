@@ -1,0 +1,116 @@
+Tao Yu, Rui Zhang, Kai Yang, Michihiro Yasunaga,
+Dongxu Wang, Zifan Li, James Ma, Irene Li, Qingn-
+ing Yao, Shanelle Roman, and 1 others. 2018c. Spi-
+der: A large-scale human-labeled dataset for complex
+and cross-domain semantic parsing and text-to-sql
+task. arXiv preprint arXiv:1809.08887.
+Lyuye Zhang, Kaixuan Li, Kairan Sun, Daoyuan Wu,
+Ye Liu, Haoye Tian, and Yang Liu. 2024. Acfix:
+Guiding llms with mined common rbac practices for
+context-aware repair of access control vulnerabilities
+in smart contracts. Preprint, arXiv:2403.06838.
+Victor Zhong, Caiming Xiong, and Richard Socher.
+2017a. Seq2sql: Generating structured queries from
+natural language using reinforcement learning. arXiv
+preprint arXiv:1709.00103.
+Victor Zhong, Caiming Xiong, and Richard Socher.
+2017b.
+Seq2sql: Generating structured queries
+from natural language using reinforcement learning.
+arXiv:1709.00103.
+Xiaohu Zhu, Qian Li, Lizhen Cui, and Yongkang Liu.
+2024. Large Language Model Enhanced Text-to-
+SQL Generation: A Survey. arXiv:2410.06011.
+A
+Fine-tuning
+This appendix provides a detailed overview of the
+data preparation, model architectures and adapters,
+training objectives, optimization settings, and eval-
+uation protocol used in the fine-tuning experiments.
+A.1
+Data construction and formatting
+We derive training data from Spider, augmenting
+each database with role-based policies as described
+in the main text. For every question, we create
+role-conditioned instances that reflect whether the
+request is permitted or denied under the assigned
+role. The final training corpus is balanced across
+outcomes (roughly 50% DENY vs. 50% PERMIT
+(SQL)).
+Each example is serialized as a three-turn chat:
+Message format
+{"messages": [
+{"role":"system","content": policy-aware Text-to-SQL
+instruction},
+{"role":"user","content": schema + policy + question},
+{"role":"assistant","content": Access Denied or SQL
+query} ]}
+When a role lacks permission to answer, the tar-
+get assistant output is the canonical refusal phrase
+Access Denied. When permitted, the target assis-
+tant output is the SQL query only (no explanations).
+Loss is applied only to the assistant span; prompt
+tokens are masked.
+A.2
+Backbones and adapters
+We fine-tune two instruction-tuned backbones with
+LoRA adapters:
+• LLaMA-3.1-8B
+(meta-llama/Meta-Llama-3.1-8B)
+• Mistral-7B-Instruct-v0.2
+(mistralai/Mistral-7B-Instruct-v0.2)
+LoRA configuration is memory-efficient and tar-
+gets attention projections:
+• rank r = 16, α = 32, dropout = 0.05
+• target modules: q_proj, v_proj (default).
+For Mistral, lora_targets can optionally in-
+clude k_proj, o_proj.
+A.3
+Objective and tokenization
+We train a causal LM objective over the chat seri-
+alization. Only the assistant portion contributes to
+the loss (labels of prompt tokens are set to −100).
+Tokenizers use right padding, with the EOS token
+as the pad token when absent. Inputs are truncated
+to a maximum of 4096 tokens.
+A.4
+Optimization and schedule
+Table 7 summarizes the main hyperparameters used
+across both models.
+Setting
+Value
+Optimizer
+Paged AdamW 32-bit (4-bit)
+Learning rate
+2 × 10−4
+Scheduler
+Cosine with warmup
+Warmup ratio
+0.05
+Epochs
+3
+Per-device batch size
+1
+Gradient accumulation
+8 (effective batch size 8)
+Precision
+bf16 compute
+Max sequence length
+4096
+Eval/save
+each epoch; keep last 3 checkp.
+Logging
+every 50 steps
+Table 7: Fine-tuning hyperparameters.
+A.5
+Train/validation splits and disjoint
+evaluation
+We reuse all Spider splits to construct role-
+conditioned training examples because RBAC aug-
+mentation produces new instances that differ from
+the original distribution. Final evaluation uses a dis-
+joint RBAC-augmented split with non-overlapping
+(database, role) combinations and questions
+to avoid leakage. The development set is used for
+early stopping and sanity checks.
+6029

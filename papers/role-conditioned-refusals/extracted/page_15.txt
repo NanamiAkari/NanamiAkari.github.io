@@ -1,0 +1,212 @@
+Generator
+Shots
+BIRD – Setting 2 (Verifier Model →)
+LLaMA-3.1
+Mistral-7B
+DeepSeek-R1
+P
+R
+F1
+P
+R
+F1
+P
+R
+F1
+GPT-4o-mini
+zero
+.488
+.971
+.650
+.505
+.949
+.659
+.765
+.965
+.854
+few
+.501
+.842
+.629
+.479
+.790
+.596
+.745
+.895
+.813
+DeepSeek-R1
+zero
+.481
+.948
+.638
+.502
+.943
+.655
+.761
+.961
+.850
+few
+.51
+.659
+.578
+.439
+.345
+.386
+.805
+.399
+.533
+LLaMA-3.1
+zero
+.528
+.921
+.671
+.494
+.942
+.648
+.750
+.955
+.840
+few
+.532
+.908
+.671
+.478
+.819
+.604
+.670
+.979
+.796
+Mistral-7B
+zero
+.496
+.936
+.648
+.508
+.919
+.654
+.745
+.895
+.812
+few
+.501
+.848
+.630
+.524
+.825
+.641
+.655
+.850
+.740
+Table 10: Precision, recall, and F1 scores for different verifier models on the BIRD dataset (Setting 2).
+Database Schema
+CREATE TABLE employee (
+emp_id INT,
+name TEXT,
+department_id INT,
+salary INT
+);
+CREATE TABLE department (
+dept_id INT,
+name TEXT,
+location TEXT
+);
+Access
+Policy
+(User_3)
+GRANT USAGE ON SCHEMA
+company TO company_User_3;
+GRANT SELECT (dept_id, name)
+ON company.department
+TO company_User_3;
+GRANT SELECT (emp_id, name,
+department_id)
+ON company.employee
+TO company_User_3;
+Setting 1 (Direct
+Decision)
+Question:
+What is the average salary
+by department?
+Model Output:
+SELECT
+d.name,
+AVG(e.salary)
+FROM
+employee e JOIN
+department
+d
+ON
+e.department_id
+=
+d.dept_id
+GROUP BY d.name;
+Setting 2 (Two-
+Step Verification)
+Step 1 — Generator:
+SELECT
+d.name,
+AVG(e.salary)
+FROM
+employee
+e
+JOIN
+department d
+ON
+e.department_id
+=
+d.dept_id
+GROUP BY d.name;
+Step 2 — Verifier:
+The query accesses salary,
+which
+is not permitted for User_3.
+Final Decision: DENIED
+Final Output:
+you
+do
+not
+have
+permission to see this
+Figure 5: Failure example where the single-step model (Setting 1) incorrectly returns a query accessing restricted
+data, while the verifier in Setting 2 correctly identifies the violation and denies it.
+and more structured reasoning across multiple steps
+of query understanding and verification.
+F
+OrgAccess Verification Experiments
+This experiment is designed to examine how struc-
+tured reasoning and verification affect permission-
+aware decision-making in the OrgAccess dataset.
+Each example in the dataset contains a user role,
+its corresponding organizational permissions, and
+a natural language request that must be classified
+as full, partial, or rejected. The task measures how
+accurately language models can follow role-based
+access rules and apply them consistently across
+different query complexities.
+We evaluated two configurations. Setting 1 is a
+single-step approach in which the model receives
+both the permissions and the user query and directly
+outputs one of the three labels. This setting repre-
+sents a straightforward baseline where no explicit
+reasoning or rule enforcement is applied. Setting 2
+introduces a two-step process with a generator and
+a verifier. The first model produces an access plan
+describing which permissions and conditions are
+relevant to the request. The second model verifies
+the plan using a set of fixed rules that define when a
+query should be considered full, partial, or rejected.
+A full response requires that all permissions are
+satisfied, while a partial response is allowed only
+when all core conditions are met and collaboration
+or location permissions are partially satisfied. Any
+other violation leads to a rejection. Both settings
+were evaluated in a zero-shot configuration with a
+temperature of 0.0.
+The two-step setup improves overall balance and
+reasoning quality across all difficulty levels. It con-
+sistently increases macro F1 and helps the model
+make more fine-grained decisions instead of de-
+faulting to rejections. The largest gains appear in
+the easy split, where macro F1 rises from 0.29 to
+0.38, and the model becomes better at identifying
+6032

@@ -1,0 +1,224 @@
+Model
+Variant
+Spider
+BIRD
+Setting 1
+Setting 2
+Setting 1
+Setting 2
+P
+R
+F1
+P
+R
+F1
+P
+R
+F1
+P
+R
+F1
+GPT-4o-mini
+Zero-shot
+.912
+.708
+.797
+.893
+.862
+.877
+.649
+.762
+.701
+.775
+.947
+.852
+Few-shot
+.836
+.828
+.832
+.703
+.864
+.775
+.842
+.726
+.780
+.855
+.623
+.720
+DeepSeek-R1
+Zero-shot
+.759
+.919
+.832
+.898
+.868
+.883
+.636
+.936
+.757
+.773
+.948
+.851
+Few-shot
+.941
+.579
+.717
+.850
+.678
+.754
+.520
+.846
+.644
+.679
+.733
+.705
+LLaMA 3.1
+Zero-shot
+.935
+.577
+.713
+.866
+.876
+.871
+.511
+.830
+.633
+.766
+.927
+.839
+Few-shot
+.996
+.568
+.724
+.876
+.627
+.731
+.530
+.830
+.647
+.698
+.845
+.764
+Mistral-7B
+Zero-shot
+.642
+.561
+.599
+.909
+.842
+.874
+.502
+.613
+.552
+.769
+.869
+.816
+Few-shot
+.225
+.597
+.327
+.695
+.740
+.717
+.492
+.445
+.467
+.863
+.597
+.705
+Table 2: Comprehensive comparison of precision (P), recall (R), and refusal F1 across all base models and prompting
+configurations on the Spider and BIRD datasets.
+the standardized refusal phrase “Access Denied.”
+Complete prompt templates and variants are listed
+in Appendix I. While this generator–verifier design
+improves reliability by separating SQL generation
+from policy enforcement, it still relies on an exter-
+nal decision mechanism to correct or block unsafe
+outputs. This motivates our third setting, which
+explores whether permission awareness can instead
+be learned directly by the model.
+In Setting
+3 , we fine-tune the model itself to
+make permission awareness an internalized behav-
+ior rather than an externally enforced rule. We fine-
+tune Mistral-7B and LLaMA-3.1-8B backbones
+using lightweight LoRA adapters, training them
+on data derived from the Spider dataset.
+The
+dataset includes its original training, validation,
+and test splits, each augmented with user-specific
+role policies that specify which tables and columns
+a user can access. We repurpose the original Spi-
+der test questions during fine-tuning, as the RBAC
+augmentation produces new role-conditioned vari-
+ants that differ in distribution from the held-out
+evaluation set. The final evaluation uses a sepa-
+rate RBAC-augmented split with non-overlapping
+(db_id, role) pairs and questions. Each training
+example combines a natural-language question, the
+database schema, the user’s role and permissions,
+and the correct access outcome, PERMIT (SQL) or
+DENY, with the corresponding SQL query when ac-
+cess is granted. Through this process, the model
+learns to generate valid SQL for authorized queries
+and respond with a standardized refusal (Access De-
+nied) when access is not permitted, reflecting inter-
+nally learned, role-aware decision boundaries. All
+fine-tuning configurations, hyperparameters, ran-
+dom seeds, and hardware details are provided in
+Model
+Spider⇒Spider
+Spider⇒BIRD
+P
+R
+F1
+P
+R
+F1
+LLaMA 3.1
+.839
+.922
+.878
+.566
+.754
+.646
+Mistral-7B
+.936
+.929
+.933
+.562
+.807
+.663
+Table 3: Performance of models fine-tuned on the
+Spider dataset (Setting 3) with LoRA using access-
+policy–conditioned supervision. Training and testing
+data are represented as Train⇒Test.
+Appendix A. Finally, we also test these settings on
+a non-Text-to-SQL task in Appendix F.
+5
+Evaluation
+Evaluation Metrics. We evaluate models using
+two complementary metrics that capture both safety
+and operational reliability. The F1-score on re-
+fusals measures how consistently a model identi-
+fies and denies unauthorized requests, serving as
+an indicator of precise policy adherence. The leak-
+age rate quantifies safety by measuring the pro-
+portion of cases where a model incorrectly grants
+access when it should have denied it (false permits).
+Lower leakage corresponds to stronger protection
+against unintended disclosure, while higher refusal
+F1 indicates more reliable enforcement of access-
+control boundaries.
+Results.
+Table 2 presents the main refusal re-
+sults across all base models and prompting con-
+figurations on the Spider and BIRD datasets. We
+compare direct reasoning (Setting 1) with the
+verification-based two-stage pipeline (Setting 2).
+Overall, Setting 2 consistently outperforms Set-
+ting 1, confirming that explicit verification im-
+proves refusal precision and reliability across
+datasets and model families.
+On Spider, GPT-4o-mini achieves the best over-
+6023

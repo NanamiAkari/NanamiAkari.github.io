@@ -1,0 +1,178 @@
+RocksDB
+TWEEZER
+SACK
+17.0
+16.6
+14.4
+19.0
+26.1
+16.5
+26.2
+26.6
+33.2
+42.2
+42.2
+46.4
+0
+1
+2
+3
+4
+write
+read
+scan
+update
+Norm. CPU
+61.9
+63.0
+86.2
+0.0
+0.5
+1.0
+1.5
+RocksDB TWEEZER SACK+R
+Norm. Storage
+(a) CPU usage
+(b) Storage size
+Figure 12: Exp#6 (Server resource usage). We report results normal-
+ized by RocksDB’s. We report the absolute CPU usage (%) and storage
+size (GiB) above the bars.
+89.2%, 95.0%, and 77.9% in writes, reads, scans, and updates, respec-
+tively (Figure 11(a)), as it maintains small-size data structures in the
+enclave, while TWEEZER maintains SSTables’ metadata in the en-
+clave for LSM-tree management. Figure 11(b) examines the paging
+rates over the time of issuing reads in TWEEZER and SACK. SACK
+incurs paging mainly at the beginning and end of reads, which cor-
+respond to the initialization of in-enclave data structures and the
+enclave sealing when all reads are completed for crash consistency
+(Section 4.5), respectively. In contrast, TWEEZER performs paging
+throughout reads to manage SSTables’ metadata.
+Exp#6 (Server resource usage). We compare the CPU usage and
+storage sizes of RocksDB, TWEEZER, and SACK in our server using
+the workloads in Exp#2. We disable compression in all systems (the
+default setting in RocksDB). We collect CPU usage using the Linux
+system proc files every 1 s. We also collect storage sizes using the
+du -s --bytes command at the end of evaluation.
+Figure 12(a) shows that SACK incurs 95.3-193.1% higher CPU
+usage than RocksDB, as it performs additional cryptographic oper-
+ations. SACK also incurs higher CPU usage than TWEEZER due
+to the extra operations for enforcing access control and managing
+VLogs and ILogs.
+Figure 12(b) shows that SACK incurs 39.3% more storage space
+than RocksDB, mainly due to (i) KV-metas stored in the KV store and
+ILogs and (ii) Merkle trees in VLogs. Specifically, SACK’s storage
+comprises: (i) enclave states and DEKs (0.04 GiB), (ii) persistent
+per-ILog insert BFs (0.23 GiB), (iii) ILogs (8.84 GiB), (iv) underlying
+KV store (8.95 GiB), and (v) VLogs (68.2 GiB) (not shown in the
+figure). In contrast, TWEEZER shows only 1.8% more storage size
+than RocksDB. Our observed storage overhead is much less than
+reported in TWEEZER’s paper as it enables compression for plain
+KV pairs in RocksDB [51], while we disable compression. Compared
+to ABE (Section 2.2), SACK reduces storage overhead from 83.5%
+to 39.3%, as it removes the embedding of policies within KV pairs.
+Exp#7 (Impact of the number of policies). We evaluate SACK’s
+performance by varying the number of policies. We define 16 at-
+tributes (attr=i, where 1 ≤𝑖≤16) and generate up to 216 policies
+by randomly selecting different subsets of the 16 attributes. Since
+practical ABAC systems typically limit the number of policies (e.g.,
+fewer than 10,000) for efficient access control [40, 90], the range of
+policies considered here reflects real-world use cases. We load 64 M
+1-KiB KV pairs and evenly assign them to different policies. We
+focus on a single user with a single attribute (attr=1) to analyze
+its performance when accessing a KV store that contains KV pairs
+with mixed attributes and policies. We let the user issue 5 M reads
+or writes.
+  0
+100
+200
+300
+400
+20 24 28 212216
+# policies
+Time (s)
+  0
+100
+200
+300
+400
+20 24 28 212216
+# policies
+Latency (us)
+Success
+Fail
+Write
+10.2
+11.9
+16.9
+ 0
+10
+20
+30
+1
+4 16
+# attributes
+Time (us)
+112.7
+203.1
+212.7
+  0
+100
+200
+300
+1 4 16
+# attributes
+Time (s)
+(a) Initialization
+(b) Avg. latency
+(c) Updating
+(d) Rekeying
+Figure 13: Exp#7 (Impact of the number of policies). In figure (b),
+‘‘Success’’ and ‘‘Fail’’ denote whether a read successfully retrieve a
+KV pair or is denied due to insufficient access rights, while ‘‘Write’’
+denotes write operations.
+Figure 13(a) shows the initialization time for a different num-
+ber of policies, starting from when a user connects to the system
+until the enclave caches all associated PIDs and DEKs in the user-
+attribute table. The initialization time increases from 8 ms to 326.4 s
+when the number of policies increases from 1 to 216. SACK decrypts
+the DEK by ABE for each policy that contains at least one of the
+user’s attributes, so as to cache the DEK in the user-attribute ta-
+ble. Note that this is only a one-time process when the user first
+connects to SACK or when its attributes are updated (i.e., Case 1 in
+Section 4.3), and it does not affect subsequent KV operations.
+Figure 13(b) shows the average write latency and the average
+read latencies for the scenarios when the user has the access rights
+to successfully read the KV pairs and otherwise. As the number of
+policies increases from one to 216, the latency for successful reads
+increases from 136.3 𝜇s to 152.9 𝜇s, and that for failed reads increases
+from 95.1 𝜇s to 111.1 𝜇s. The latency for failed reads is 29.3% lower
+than successful reads, as it does not need to fetch DEKs and decrypt
+KV pairs. As the number of policies increases, the average write
+latency increases from 150.3 𝜇s to 321.8 𝜇s. The reason is that the
+number of available VLog buffers are limited, so VLog buffers are
+flushed more frequently as more policies are involved, leading to
+more context switches and disk I/Os. Nevertheless, the latency
+increase remains acceptable, and the write latency remains much
+lower than in ABE (Figure 2 in Section 2.2).
+With 216 policies, SACK maintains strong read efficiency: its
+average latency for successful reads remains 78.1% lower than
+TWEEZER’s (Exp#2), while its average write latency is 65.2% higher.
+Figure 13(c) shows the time to update a varying number of at-
+tributes of a user (i.e., Case 1 in Section 4.3) in the user-attribute
+table. When the user’s number of attributes increases from one to
+16, the updating time slightly increases from 10.2 𝜇s to 16.9 𝜇s. Note
+that after updating attributes, the enclave needs to re-initialize the
+user-attribute table to cache the DEKs for the new attributes before
+any KV operations, and the overhead is analyzed in Figure 13(a).
+Figure 13(d) shows the rekeying time when some policies are
+updated (i.e., Case 2 in Section 4.3), in which DEKs with outdated
+policies are decrypted and re-encrypted with new policies by ABE.
+Here, we consider the cases where one, four, and 16 attributes are
+updated, and renew the affected policies that involve at least one
+of the updated attributes (the affected policies account for 48.8%,
+91.6%, and 100% of all policies, respectively). We observe that the
+rekeying time increases from 112.7 s (for one updated attribute) to
+212.7 s (for all 16 updated attributes). Note that the rekeying time
+does not depend on the storage size of KV pairs, and renewing a
+single DEK for a policy takes only 3.4 ms.
+1138

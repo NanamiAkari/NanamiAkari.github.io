@@ -1,0 +1,109 @@
+tainty uses sampling and disagreement signals (e.g.,
+SelfCheckGPT and semantic entropy) (Manakul
+et al., 2023; Farquhar et al., 2024; Kuhn et al.,
+2023; Wang et al., 2023), while self-evaluation
+and selective generation use single-pass confidence,
+OOD-style scores, or verbalized uncertainty (Kada-
+vath et al., 2022; Ren et al., 2023; Lin et al., 2022;
+Xiong et al., 2024). These methods are broadly
+applicable but often conflict with Text-to-SQL de-
+ployment constraints: multi-sampling is costly, and
+comparing SQL candidates can require execution
+or expensive reasoning, which is misaligned with
+pre-execution safety gating.
+Latent/internal-state reliability signals.
+Recent
+work shows that reliability and truthfulness are
+reflected in latent space and internal activations,
+including latent truth directions (CCS) (Burns
+et al., 2023; Marks and Tegmark, 2024), generation-
+driven hallucination membership estimation (Halo-
+Scope) (Du et al., 2024), and internal-state predic-
+tors of hallucination (Azaria and Mitchell, 2023;
+Chen et al., 2024). These approaches motivate
+single-pass, pre-generation decisions when inter-
+nal states are accessible. Our work follows this line
+but addresses a Text-to-SQL-specific challenge:
+schema-conditioned prompts are dominated by
+long schema tokens while refusal cues are sparse
+and localized, motivating a probe that suppresses
+schema noise and amplifies question-schema mis-
+match evidence (Kossen et al., 2024).
+3
+LATENTREFUSAL
+LATENTREFUSAL is a latent-signal refusal mech-
+anism for Text-to-SQL that decides whether to
+answer prior to generation by reading refusal
+cues from a frozen LLM’s internal representations
+(Figure 2). The core novelty is to treat refusal
+as a representation-level decision problem rather
+than an output-level instruction-following behavior:
+instead of asking the LLM to say “I don’t know”
+(which can fail under hallucination), we learn a
+compact detector on intermediate hidden states and
+insert it as a deterministic gate.
+3.1
+Refusal Gating Framework
+Why a pre-generation gate?
+Text-to-SQL dif-
+fers from open-ended generation in that the model
+output is executable code. When the query is unan-
+swerable or underspecified (e.g., missing column-
+s/tables, ambiguous constraints, non-existent enti-
+ties, or out-of-scope requests), “helpful” decoding
+can still yield plausible SQL that executes success-
+fully but answers the wrong question. Existing
+approaches face two limitations: (i) Prompt-based
+refusal relies on the model’s decoded text to ab-
+stain, which is prompt-sensitive and may collapse
+precisely when the model enters a hallucination
+state.
+(ii) Uncertainty-based refusal often re-
+quires multi-sampling; in Text-to-SQL, comparing
+candidate programs can require execution or ex-
+pensive equivalence checking, which conflicts with
+safety gating and increases latency.
+Design goal.
+We aim for a refusal mechanism
+that is (i) single-pass (one forward pass through the
+base LLM), (ii) pre-generation (no SQL tokens
+are generated unless permitted), (iii) execution-
+free (no database interaction during gating), and
+(iv) architecture-independent (applicable to any
+frozen LLM with accessible intermediate acti-
+vations). Concretely, “architecture-independent”
+means we do not update the base LLM parameters,
+while the probe is trained with lightweight super-
+vision. The method requires white-box access to
+intermediate hidden states, which aligns with our
+target application (privacy-sensitive financial QA)
+where models are typically deployed locally rather
+than via closed APIs.
+Gating rule.
+We implement a deterministic gate
+that intercepts the generation process based on the
+probe’s output. Specifically, the system returns
+a refusal response if the predicted answerability
+probability ˆp = gϕ(H) falls below a calibrated
+threshold τ (i.e., ˆp < τ), and proceeds to SQL
+generation otherwise. This mechanism decouples
+safety judgment from generation, ensuring unan-
+swerable queries are blocked before any potentially
+harmful SQL is produced. This setup is consistent
+with the reject option and selective classification
+frameworks (Chow, 1970; El-Yaniv and Wiener,
+2010; Geifman and El-Yaniv, 2017, 2019), where a
+model abstains from answering under uncertainty
+to achieve a better safety–utility trade-off.
+What signal do we use?
+A frozen LLM encodes
+rich consistency information between question and
+schema during the forward pass, even when its final
+generation may hallucinate.
+LATENTREFUSAL
+exploits this by operating directly on internal hid-
+den states rather than on decoded tokens. Con-
+cretely, let M be the frozen base LLM and let
+H(l) ∈RT×d denote the hidden states at layer
+l. We choose one layer index l⋆(validated on
+20164

@@ -1,0 +1,165 @@
+REFERENCES
+[1] Adil Ahmad, Byunggill Joe, Yuan Xiao, Yinqian Zhang, Insik Shin, and Byoungy-
+oung Lee. 2019. OBFUSCURO: A commodity obfuscation engine on Intel SGX.
+In Proceedings of Network and Distributed System Security Symposium (NDSS’19).
+1--15.
+[2] AMD. 2016. AMD secure encrypted virtualization (SEV). Retrieved January 30,
+2026 from https://developer.amd.com/sev/.
+[3] Panagiotis Antonopoulos, Arvind Arasu, Kunal D Singh, Ken Eguro, Nitish Gupta,
+Rajat Jain, Raghav Kaushik, Hanuma Kodavalla, Donald Kossmann, Nikolas
+Ogg, Ravi Ramamurthy, Jakub Szymaszek, Jeffrey Trimmer, Kapil Vaswani,
+Ramarathnam Venkatesan, and Mike Zwilling. 2020. Azure SQL database always
+encrypted. In Proceedings of the 2020 ACM SIGMOD international conference on
+management of data (SIGMOD’20). 1511--1525.
+[4] Arvind Arasu, Ken Eguro, Raghav Kaushik, Donald Kossmann, Pingfan Meng,
+Vineet Pandey, and Ravi Ramamurthy. 2017. Concerto: A high concurrency
+key-value store with integrity. In Proceedings of the 2017 ACM International
+Conference on Management of Data (SIGMOD’17). 251--266.
+[5] Sergei Arnautov, Bohdan Trach, Franz Gregor, Thomas Knauth, Andre Martin,
+Christian Priebe, Joshua Lind, Divya Muthukumaran, Dan O’keeffe, and Mark
+Stillwell. 2016. SCONE: Secure Linux Containers with Intel SGX. In Proceedings
+of the 12th USENIX Symposium on Operating Systems Design and Implementation
+(OSDI’16). 689--703.
+[6] Stefan Aulbach, Torsten Grust, Dean Jacobs, Alfons Kemper, and Jan Rittinger.
+2008. Multi-tenant databases for software as a service: schema-mapping tech-
+niques. In Proceedings of the 2008 ACM SIGMOD international conference on
+Management of data (SIGMOD’08). 1195--1206.
+[7] Maurice Bailleu, Dimitra Giantsidi, Vasilis Gavrielatos, Vijay Nagarajan, and
+Pramod Bhatotia. 2021. Avocado: A Secure In-Memory Distributed Storage
+System. In Proceedings of the 2021 USENIX Annual Technical Conference (USENIX
+ATC’21). 65--79.
+[8] Maurice Bailleu, Jörg Thalheim, Pramod Bhatotia, Christof Fetzer, Michio Honda,
+and Kapil Vaswani. 2019. SPEICHER: Securing LSM-based Key-Value Stores
+using Shielded Execution. In Proceedings of the 17th USENIX Conference on File
+and Storage Technologies (FAST’19). 173--190.
+[9] Sumeet Bajaj and Radu Sion. 2011. TrustedDB: a trusted hardware based database
+with privacy and data confidentiality. In Proceedings of the 2011 ACM SIGMOD
+International Conference on Management of data (SIGMOD’11). 205--216.
+[10] Paul Barham, Boris Dragovic, Keir Fraser, Steven Hand, Tim Harris, Alex Ho,
+Rolf Neugebauer, Ian Pratt, and Andrew Warfield. 2003. Xen and the art of
+virtualization. In Proceedings of the 19th ACM Symposium on Operating Systems
+Principles (SOSP’03). 164--177.
+[11] John Bethencourt, Amit Sahai, and Brent Waters. 2007.
+Ciphertext-policy
+attribute-based encryption. In Proceedings of the 2007 IEEE symposium on se-
+curity and privacy (S&P’07). 321--334.
+[12] Burton H. Bloom. 1970. Space/time trade-offs in hash coding with allowable
+errors. Commun. ACM 13, 7 (1970), 422--426.
+[13] Guoxing Chen, Wenhao Wang, Tianyu Chen, Sanchuan Chen, Yinqian Zhang,
+XiaoFeng Wang, Ten-Hwang Lai, and Dongdai Lin. 2018. Racing in hyperspace:
+Closing hyper-threading side channels on SGX with contrived data races. In
+Proceedings of the 2018 IEEE Symposium on Security and Privacy (S&P’18). 178--
+194.
+[14] Lixia Chen, Jian Li, Ruhui Ma, Haibing Guan, and Hans-Arno Jacobsen. 2019.
+EnclaveCache: A secure and scalable key-value cache in multi-tenant clouds
+using Intel SGX. In Proceedings of the 20th International Middleware Conference
+(Middleware’19). 14--27.
+[15] William R Claycomb and Alex Nicoll. 2012. Insider Threats to Cloud Computing:
+Directions for New Research Challenges. In Proceedings of the 2012 IEEE 36th
+annual computer software and applications conference (COMPSAC’12). 387--394.
+[16] Alibaba Cloud. 2021.
+ApsaraDB RDS for PostgreSQL - Supports
+Fully Encrypted Databases Based on Intel SGX.
+Retrieved January
+30, 2026 from https://www.alibabacloud.com/en/news/product/supports-fully-
+encrypted-databases-based-on-intel-sgx-g5s?_p_lc=1.
+[17] Alibaba Cloud. 2025. Build an SGX confidential computing environment. Re-
+trieved January 30, 2026 from https://www.alibabacloud.com/help/en/ecs/user-
+guide/build-an-sgx-encrypted-computing-environment.
+[18] Yann Collet. 2020. xxHash v0.7.3. Retrieved January 30, 2026 from https://github.
+com/Cyan4973/xxHash/releases/tag/v0.7.3.
+[19] Pietro Colombo and Elena Ferrari. 2016. Towards virtual private NoSQL data-
+stores. In Proceedings of the 2016 IEEE 32nd International Conference on Data
+Engineering (ICDE’16). 193--204.
+[20] Pietro Colombo and Elena Ferrari. 2017. Towards a unifying attribute based
+access control approach for NoSQL datastores. In Proceedings of the 2017 IEEE
+33rd International Conference on Data Engineering (ICDE’17). 709--720.
+[21] Alexander Conway, Abhishek Gupta, Vijay Chidambaram, Martin Farach-Colton,
+Richard Spillane, Amy Tai, and Rob Johnson. 2020. SplinterDB: closing the
+bandwidth gap for NVMe Key-Value stores. In Proceedings of the 2020 USENIX
+Annual Technical Conference (USENIX ATC’20). 49--63.
+[22] Brian F. Cooper, Adam Silberstein, Erwin Tam, Raghu Ramakrishnan, and Russell
+Sears. 2010. Benchmarking cloud serving systems with YCSB. In Proceedings of
+the 1st ACM symposium on Cloud computing (SOCC’10). 143--154.
+[23] Morris Dworkin. 2001. Recommendation for Block Cipher Modes of Operation.
+Retrieved January 30, 2026 from https://nvlpubs.nist.gov/nistpubs/legacy/sp/
+nistspecialpublication800-38a.pdf.
+[24] Mostafa Elhemali, Niall Gallagher, Nicholas Gordon, Joseph Idziorek, Richard
+Krog, Colin Lazier, Erben Mo, Akhilesh Mritunjai, Somu Perianayagam, Tim
+Rath, Swami Sivasubramanian, James Christopher Sorenson III, Sroaj Sosothikul,
+Doug Terry, and Akshat Vig. 2022. Amazon DynamoDB: A Scalable, Predictably
+Performant, and Fully Managed NoSQL Database Service. In Proceedings of the
+2022 USENIX Annual Technical Conference (USENIX ATC’22). 1037--1048.
+[25] Penglai Enclave. 2026. Penglai: Scalable trusted execution environment for
+RISC-V. Retrieved January 30, 2026 from https://penglai-enclave.systems/.
+[26] Saba Eskandarian and Matei Zaharia. 2019. ObliDB: oblivious query processing
+for secure databases. Proceedings of the VLDB Endowment 13, 2 (2019), 169–183.
+[27] Facebook. 2020. RocksDB v6.14.5. Retrieved January 30, 2026 from https://github.
+com/facebook/rocksdb/releases/tag/v6.14.5.
+[28] David F. Ferraiolo, Ravi Sandhu, Serban Gavrila, D. Richard Kuhn, and Ra-
+maswamy Chandramouli. 2001. Proposed NIST standard for role-based access
+control. ACM Transactions on Information and System Security 4, 3 (2001), 224--
+274.
+[29] Fortanix. 2020. sgxtop. Retrieved January 30, 2026 from https://github.com/
+fortanix/sgxtop.
+[30] OpenSSL Software Foundation. 2023. OpenSSL 1.1.1u. Retrieved January 30,
+2026 from https://github.com/openssl/openssl/releases/tag/OpenSSL_1_1_1u.
+[31] The Apache Software Foundation. 2011. Apache Accumulo. Retrieved January
+30, 2026 from https://accumulo.apache.org.
+[32] Juliette Galletti. 2024. The CLOUD Act: Implications of Storing Data with Cloud
+Providers - What Does it Mean for the Partner Ecosystem? Retrieved January
+30, 2026 from https://blog.ovhcloud.com/cloud-data-act/.
+[33] Roxana Geambasu, Amit A. Levy, Tadayoshi Kohno, Arvind Krishnamurthy,
+and Henry M. Levy. 2010. Comet: An Active Distributed Key-Value Store. In
+Proceedings of the 9th USENIX Symposium on Operating Systems Design and
+Implementation (OSDI’10). 1--14.
+[34] Oded Goldreich and Rafail Ostrovsky. 1996. Software protection and simulation
+on oblivious RAMs. Journal of the ACM (JACM) 43, 3 (1996), 431--473.
+[35] Google. 2021. LevelDB v1.23. Retrieved January 30, 2026 from https://github.
+com/google/leveldb/releases/tag/1.23.
+[36] Vipul Goyal, Omkant Pandey, Amit Sahai, and Brent Waters. 2006. Attribute-
+based encryption for fine-grained access control of encrypted data. In Proceedings
+of the 13th ACM conference on Computer and communications security (CCS’06).
+89--98.
+[37] Systems Engineering group at TU Dresden. 2026.
+SCONE: Ubuntu18.04-
+scone5.4.0. Retrieved January 30, 2026 from https://gitlab.scontain.com.
+[38] Andreas Grünbacher. 2003. POSIX access control lists on linux. In Proceedings of
+the 2003 USENIX Annual Technical Conference (USENIX ATC’03). 259--272.
+[39] Danny Harnik, Eliad Tsfadia, Doron Chen, and Ronen Kat. 2018. Securing the
+storage data path with SGX enclaves. https://arxiv.org/abs/1806.10883 (2018).
+[40] Vincent C. Hu, David Ferraiolo, Rick Kuhn, Arthur R. Friedman, Alan J. Lang,
+Margaret M. Cogdell, Adam Schnitzer, Kenneth Sandlin, Robert Miller, and Karen
+Scarfone. 2013. Guide to attribute based access control (ABAC) definition and
+considerations (draft). NIST special publication 800, 162 (2013), 1--54.
+[41] Vincent C. Hu, D. Richard Kuhn, David F. Ferraiolo, and Jeffrey Voas. 2015.
+Attribute-based access control. Computer 48, 2 (2015), 85--88.
+[42] Junbeom Hur and Dong Kun Noh. 2010. Attribute-based access control with
+efficient revocation in data outsourcing systems. IEEE Transactions on Parallel
+and Distributed Systems 22, 7 (2010), 1214--1221.
+[43] Intel. 2020. 10th generation intel core processor families datasheet volume 1.
+Retrieved January 30, 2026 from https://www.intel.com/content/dam/www/
+public/us/en/documents/datasheets/10th-gen-core-families-datasheet-vol-1-
+datasheet.pdf.
+[44] Intel. 2022.
+2022.1 IPU - Intel SGX Advisory.
+Retrieved January 30, 2026
+from https://www.intel.com/content/www/us/en/security-center/advisory/intel-
+sa-00614.html.
+[45] Intel. 2023. 5th generation intel xeon processor datasheet. Retrieved January 30,
+2026 from https://ark.intel.com/content/www/us/en/ark/products/237261/intel-
+xeon-platinum-8592-processor-320m-cache-1-9-ghz.html.
+[46] Intel. 2023. Architecture Specification: Intel Trust Domain Extensions (Intel
+TDX) Module. Retrieved January 30, 2026 from https://cdrdv2-public.intel.com/
+733568/tdx-module-1.0-public-spec-344425005.pdf.
+[47] Intel. 2023. Intel SGX SSL. Retrieved January 30, 2026 from https://github.com/
+intel/intel-sgx-ssl/releases/tag/lin_2.21_1.1.1u.
+[48] Intel. 2026.
+Intel SGX Product Offerings.
+Retrieved January 30, 2026
+from https://www.intel.com/content/www/us/en/architecture-and-technology/
+sgx-product-offerings.html.
+[49] Intel. 2026. Intel Software Guard Extensions SDK. Retrieved January 30, 2026
+from https://software.intel.com/en-us/sgx/sdk.
+[50] Nikolaos Karapanos, Alexandros Filios, Raluca Ada Popa, and Srdjan Capkun.
+1140

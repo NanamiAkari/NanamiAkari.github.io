@@ -1,0 +1,104 @@
+Deep Research is the New Analytics System:
+Towards Building the Runtime for AI-Driven Analytics
+Matthew Russo
+MIT
+Cambridge, MA, USA
+mdrusso@csail.mit.edu
+Tim Kraska
+MIT
+Cambridge, MA, USA
+kraska@mit.edu
+ABSTRACT
+With advances in large language models (LLMs), researchers are
+creating new systems that can perform AI-driven analytics over
+large unstructured datasets. Recent work has explored executing
+such analytics queries using semantic operators—a declarative set
+of AI-powered data transformations with natural language speci-
+fications. However, even when optimized, these operators can be
+expensive to execute on millions of records and their iterator exe-
+cution semantics make them ill-suited for interactive data analytics
+tasks. In another line of work, Deep Research systems have demon-
+strated an ability to answer natural language question(s) over large
+datasets. These systems use one or more LLM agent(s) to plan their
+execution, process the dataset(s), and iteratively refine their answer.
+However, these systems do not explicitly optimize their query plans
+which can lead to poor plan execution. In order for AI-driven ana-
+lytics to excel, we need a runtime which combines the optimized
+execution of semantic operators with the flexibility and more dy-
+namic execution of Deep Research systems. As a first step towards
+this vision, we build a prototype which enables Deep Research
+agents to write and execute optimized semantic operator programs.
+We evaluate our prototype and demonstrate that it can outperform
+a handcrafted semantic operator program and open Deep Research
+systems on two basic queries. Compared to a standard open Deep
+Research agent, our prototype achieves up to 1.95x better F1-score.
+Furthermore, even if we give the agent access to semantic operators
+as tools, our prototype still achieves cost and runtime savings of
+up to 76.8% and 72.7% thanks to its optimized execution.
+1
+INTRODUCTION
+Enabling (complex) analytics over large unstructured data lakes
+has been a long-standing goal of data systems research. Traditional
+OLAP databases [8, 11, 22, 29], while great for structured queries,
+have struggled to support these workloads. SQL as the primary lan-
+guage is not sufficient to interact with the vast variety of unstruc-
+tured data. To address this limitation, researchers — mostly from
+the database community – have proposed semantic operators—AI-
+powered analogs to relational operators inspired by classical query
+optimization techniques. Systems like Palimpzest [17, 24], LOTUS
+[20], DocETL [26], Galois [25], and others [1, 18, 30] enable devel-
+opers to apply operations such as AI-driven maps, filters, joins, and
+aggregations—specified in natural language—over large unstruc-
+tured datasets. Early research shows that these semantic operators
+This paper is published under the Creative Commons Attribution 4.0 International
+(CC-BY 4.0) license. Authors reserve their rights to disseminate the work on their
+personal and corporate Web sites with the appropriate attribution, provided that you
+attribute the original work to the authors and CIDR 2026. 16th Annual Conference on
+Innovative Data Systems Research (CIDR ’26). January 18-21, Chaminade, USA
+can be effectively optimized for a variety of tasks, including infor-
+mation extraction, summarization, ranking, and more [24].
+In contrast, the AI-community went down a different route: Deep
+Research systems [3, 9, 16, 19, 21, 28, 32], which are able to create
+(Python) code on the fly to query structured and unstructured data
+alike. Open Deep Research systems, like HuggingFace’s SmolAgents
+implementation [28], use so-called “CodeAgents" [27] that can rea-
+son, write code, and use tools in an iterative fashion to execute a
+natural language instruction.
+When compared at a high-level, OLAP systems, semantic opera-
+tor systems, and Deep Research systems are all remarkably similar.
+Given a user’s declarative query, each system creates a query plan,
+executes it over a dataset, and returns the final result. All systems
+have access to many query plans, but ideally prefer ones which
+are fast, cheap, and accurate. Finally, in each setting, predicting
+plan performance is non-trivial, and optimizing the query plan is
+critical for good performance. However, Deep Research systems are
+in many ways much more flexible; not only do they take natural lan-
+guage as an input but also often used techniques like self-reflection
+and incremental planning, which are best compared to adaptive
+query processing on steroids.
+Challenges. However, semantic operator systems and Deep
+Research systems each have their own weaknesses which make
+neither framework fully adequate for answering unstructured an-
+alytics queries. For example, the left-hand side of Figure 1 shows
+a query from the recently published Kramabench [15] benchmark.
+The dataset consists of 132 files with statistics on fraud, identity
+theft, and other consumer reports, and the query asks the analytics
+system to compute the ratio of identity theft reports over a two year
+span. A hand-crafted semantic operator program tries to answer the
+query by filtering for files with statistics on identity theft reports,
+before using a map to compute the ratio.
+The main issue with this program is that semantic operators’
+execution semantics can only process one file at a time. In addition
+to being expensive and slow (the majority of files in this dataset
+have state-level statistics which can be ignored for this query) this
+makes writing a correct program for this query difficult. A handful
+of files contain 2024 statistics and inferring which file is correct for
+this query requires reasoning across multiple files simultaneously.
+As a result, this program is expensive, slow, and often produces
+incorrect output(s).
+While Deep Research systems can process the previous query
+with relative ease, they also struggle on other queries which are
+simple for semantic operators. For example, the right-hand side
+of Figure 1 shows a query from the Enron email dataset [7]. This
+query asks the analytics system to return all emails with firsthand
+discussion of certain business transactions. The Deep Research

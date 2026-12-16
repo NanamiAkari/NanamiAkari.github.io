@@ -1,0 +1,116 @@
+generalizability from Text-to-SQL to machine read-
+ing comprehension; and (4) MD-Enterprise1: a
+Chinese vertical industrial benchmark spanning six
+domains (Stock, HR, etc.) with expert-annotated
+answerability labels based on business logic and
+safety constraints.
+Models and Inference.
+We use Qwen-3-8B and
+Llama-3.1-8B (Yang et al., 2025; Grattafiori et al.,
+2024) as local backbones, loaded in bfloat16.
+For sampling-based baselines (Semantic Entropy,
+Eigenscore), we sample Top-K = 10 outputs at
+temperature T = 0.7; single-pass baselines (Self-
+evaluation, CCS, TSV, HaloScope, SAPLMA) use
+greedy decoding. For LATENTREFUSAL, we ex-
+tract hidden states from a single greedy forward
+pass (T = 0). The probe is trained with a learning
+rate of 10−5, batch size 8, no warm-up, and a fixed
+random seed of 42.
+Training Protocol and Splits.
+We train one
+probe per dataset group. When multiple datasets
+are available within a single deployment, we merge
+them and train jointly. For instance, our internal
+MD-Enterprise dataset spans six domains (Stock,
+HR, Loan, Retail, Risk Control, Supervise), and
+joint training performs well across all of them;
+AMBROSIA likewise includes multiple ambiguity
+types and is trained jointly.
+In Table 1, each
+dataset is trained and evaluated separately. We split
+training/validation as 8:2 and sample 300 examples
+as the held-out test set for each dataset.
+Baselines.
+We compare against three categories
+of methods: (1) Output-based Uncertainty: Self-
+evaluation (Kadavath et al., 2022) prompts the
+model to estimate its own correctness; Semantic
+Entropy (Farquhar et al., 2024) measures uncer-
+tainty via agreement across sampled generations.
+(2) Internal-State Methods: We evaluate unsuper-
+vised approaches CCS (Burns et al., 2023), Eigen-
+score (Chen et al., 2024), and weakly-supervised
+HaloScope (Du et al., 2024), alongside supervised
+probes SAPLMA (Azaria and Mitchell, 2023) and
+TSV (Park et al., 2025) which predict truthful-
+ness from hidden states or steering vectors. (3)
+Prompting: DeepSeek-Chat serves as a zero-shot
+instruction-following baseline.
+1This is an internal dataset and cannot be released due to
+privacy reasons.
+4.2
+Main Results
+Table 1 summarizes the refusal detection perfor-
+mance across four benchmarks. We report F1 as
+the primary metric, computed at a fixed decision
+threshold tuned on development data.
+Overall
+performance.
+LATENTREFUSAL
+achieves the highest average F1 on both backbone
+models:
+88.5% on Llama-3.1-8B and 88.8%
+on Qwen-3-8B, outperforming all baselines by
+substantial margins.
+Specifically, it surpasses
+the
+strongest
+baseline—SAPLMA
+(84.6%
+on Qwen-3-8B) and TSV/SAPLMA (82.9%
+on Llama-3.1-8B)—by +4.2 and +5.6 points
+respectively. Notably, against the internal-state
+baseline Eigenscore, the gains exceed +14 points,
+demonstrating that the TRGE probe architecture
+more effectively distills refusal-relevant signals
+from hidden states than unsupervised spectral
+methods.
+Robustness to Linguistic Ambiguity.
+The AM-
+BROSIA dataset evaluates sensitivity to under-
+specified queries with subtle linguistic ambiguity.
+Here, LATENTREFUSAL achieves 80.2% (Llama),
+outperforming Semantic Entropy by 18.1 points.
+This significant gap may partly stem from a known
+challenge of sampling-based uncertainty in Text-to-
+SQL, where syntactic diversity can mask semantic
+overconfidence. In our implementation, we ap-
+proximate equivalence using syntactic agreement
+(Appendix C.1) for safety and cost reasons, which
+may underestimate the best-case performance of
+semantic clustering. Our latent-signal approach
+avoids this limitation by detecting the underlying
+representation-level confusion before it manifests
+as overconfident decoding.
+Training Efficiency.
+Instead of relying on zero-
+shot transfer, LATENTREFUSAL attains its high per-
+formance through highly efficient supervised adap-
+tation. Our method can be trained on any dataset
+using only ∼300 samples, completing in just 10
+minutes on a single A100-80G GPU. This effi-
+ciency allows custom refusal gates to be deployed
+rapidly for new domains (e.g., reaching 88.6% F1
+on SQuAD 2.0 and 87.1% F1 on TriageSQL) with
+minimal data annotation and computational cost.
+Comparison
+with
+API-based
+prompting.
+The DeepSeek-Chat API baseline uses zero-
+shot prompting to elicit refusal.
+While it
+achieves reasonable performance (83.2% avg.), it
+underperforms LATENTREFUSAL by 5+ points
+20167
