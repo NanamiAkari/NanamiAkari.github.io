@@ -1159,11 +1159,17 @@ html {
 
 .pjsk-inline-badge {
   display: inline-block;
-  padding: 1px 7px;
+  padding: 2px 8px;
   border-radius: 6px;
   font-size: 0.78rem;
   font-weight: 700;
   vertical-align: middle;
+  white-space: nowrap;
+}
+
+.pjsk-math {
+  margin: 0.9rem 0;
+  overflow-x: auto;
 }
 
 .pjsk-inline-badge.mas {
