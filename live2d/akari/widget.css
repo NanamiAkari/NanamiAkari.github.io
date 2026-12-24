@@ -1,0 +1,141 @@
+/* The figure itself is transparent to clicks, including over article links. */
+#akari-live2d {
+  --height: min(430px, 49vh, 31vw);
+  position: fixed;
+  z-index: 88;
+  left: max(6px, env(safe-area-inset-left));
+  bottom: env(safe-area-inset-bottom, 0px);
+  width: calc(var(--height) * 0.62);
+  height: var(--height);
+  pointer-events: none;
+  line-height: 1;
+  isolation: isolate;
+}
+
+#akari-live2d.close-up { width: calc(var(--height) * 1.22); }
+#akari-live2d:not(.close-up) {
+  height: min(var(--height), var(--margin-height, 100vh));
+  width: calc(min(var(--height), var(--margin-height, 100vh)) * 0.62);
+}
+#akari-live2d [hidden], #akari-live2d[hidden],
+.read-mode #akari-live2d { display: none !important; }
+
+#akari-live2d canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#akari-live2d .akari-model {
+  filter: drop-shadow(0 3px 3px rgba(31, 14, 65, .18));
+}
+
+#akari-live2d .akari-tools {
+  position: absolute;
+  bottom: 12px;
+  right: 0;
+  display: grid;
+  gap: 5px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity .18s, transform .18s;
+}
+
+#akari-live2d button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 235, 255, .84);
+  background: rgba(36, 29, 69, .82);
+  color: #fffbff;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 7px #25194426;
+  cursor: pointer;
+}
+
+#akari-live2d button:hover, #akari-live2d button:focus-visible {
+  background: #6751a9;
+  color: white;
+}
+
+#akari-live2d button:focus-visible {
+  outline: 2px solid #9fe6ff;
+  outline-offset: 1px;
+}
+
+#akari-live2d .akari-restore {
+  position: absolute;
+  left: 7px;
+  bottom: 14px;
+  pointer-events: auto;
+  width: 36px;
+  height: 36px;
+  color: #ffda91;
+}
+
+#akari-live2d.narrow-article .akari-restore {
+  left: -6px;
+  width: 23px;
+  border-radius: 0 14px 14px 0;
+}
+
+#akari-live2d:is(.near, :has(:focus-visible)) .akari-tools {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#akari-live2d .akari-message {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(195px, 100%);
+  background: rgba(38, 29, 69, .9);
+  box-shadow: 0 3px 12px #18152d22;
+  border: 1px solid rgba(236, 220, 255, .65);
+  color: white;
+  padding: 6px 12px;
+  font: 13px/1.5 system-ui, sans-serif;
+  border-radius: 13px 13px 13px 3px;
+}
+
+@media (max-width: 768px) {
+  #akari-live2d { --height: min(210px, 30vh, 43vw); }
+  #akari-live2d .akari-tools { bottom: 6px; right: -12px; gap: 3px; }
+  #akari-live2d .akari-message { max-width: 150px; left: 68%; font-size: 12px; }
+}
+
+#akari-live2d.in-margin:not(.close-up) .akari-tools {
+  grid-auto-flow: column;
+  gap: 2px;
+  bottom: 100%;
+  left: 0;
+  right: auto;
+}
+#akari-live2d.in-margin:not(.close-up) .akari-message {
+  left: 0;
+  bottom: calc(100% + 32px);
+  max-width: 140px;
+  transform: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  #akari-live2d .akari-tools { transform: none; pointer-events: auto; opacity: .88; }
+  #akari-live2d .akari-tools button[data-action="wink"] {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #akari-live2d .akari-tools { transition: none; }
+}
+@media print {
+  #akari-live2d { display: none; }
+}
