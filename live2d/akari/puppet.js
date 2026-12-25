@@ -22,6 +22,7 @@ function accent(time, start, peak, end) {
   return time < peak ? smooth((time - start) / (peak - start)) : smooth((end - time) / (end - peak))
 }
 const rest = () => ({ x: 0, y: 0, roll: 0, gaze: { x: 0, y: 0 }, arms: [] })
+const winkDuration = 1.80
 
 // The hinge is just below the chin. Place it on the moving torso first,
 // then derive the eye midpoint used by the mesh, overlays and pointer math.
@@ -58,7 +59,7 @@ export function puppet({ firstBlink = 3 } = {}) {
       waveSide = name === 'waveR' ? 1 : -1
       name = 'wave'
     }
-    if (age(name) < 1.1) return
+    if (age(name) < (name === 'wink' ? winkDuration : 1.1)) return
     actions[name] = t
     // Postpone the next automatic blink. A blink already in progress must
     // finish even if we start a wink or a nod mid-closure.
@@ -96,11 +97,11 @@ export function puppet({ firstBlink = 3 } = {}) {
       // Begin with a smile. The chin dips toward the gold eye, then the
       // shoulders catch up. The last bit of weight settles after the head.
       const w = age('wink')
-      const wink = accent(w, 0, .265, .88)
-      const lean = accent(w, .025, .39, 1.02) * still
-      const tip = accent(w, .035, .285, .82) * still
-      const dip = accent(w, .075, .25, .65) * still
-      const settle = accent(w, .56, .825, 1.065) * still
+      const wink = accent(w, .04, .51, 1.42)
+      const lean = accent(w, .045, .70, 1.72) * still
+      const tip = accent(w, 0, .535, 1.42) * still
+      const dip = accent(w, .15, .51, 1.12) * still
+      const settle = accent(w, 1.05, 1.455, winkDuration) * still
       const bow = pulse(age('bow'), 1.46)
       const stretch = pulse(age('stretch'), 2.38)
       const listen = pulse(age('listen'), 1.92)
@@ -129,22 +130,23 @@ export function puppet({ firstBlink = 3 } = {}) {
       // Carry most of a nod or bow through the shoulders. Blend simultaneous
       // reactions before limiting the bend so a wink cannot add a second tilt.
       const low = (expression.lowered || 0) * still
-      pose.bx = 14 * sx + 2.4 * sway - 8 * wave * still + 11 * lean
+      // Shift the chest rather than stretching the hinge at the collar.
+      pose.bx = 14 * sx + 2.4 * sway - 8 * wave * still + 20 * lean
       pose.by = 5 * sy - 4 * breath + 3 * low
         + (20 * bow + 4 * pat - 6 * stretch - 4 * Math.abs(wave)) * still
-        + 3.6 * lean - 1.6 * accent(w, 0, .105, .255) * still
-      pose.tilt = .013 * sx + .003 * sway - .012 * wave * still + .026 * lean
+        + 6 * lean - 2.4 * accent(w, 0, .19, .43) * still
+      pose.tilt = .013 * sx + .003 * sway - .012 * wave * still + .068 * lean
       const bend = .016 * hx + .011 * interest + .024 * warm
         + (-.018 * pat + .03 * listen - .018 * wave) * still
-        + .067 * tip - .006 * settle
-      const nod = 2 * hy + 2.8 * low + (3 * pat + 6 * bow) * still + 4 * dip
+        + .079 * tip - .009 * settle
+      const nod = 2 * hy + 2.8 * low + (3 * pat + 6 * bow) * still + 4.9 * dip
       placeHead(pose, bend, nod)
       pose.air = (14 * Math.sin(t * 1.53 - .58) - 19 * (hx - lag) + 5 * stretch) * still
       pose.earL = (14 * flick + 22 * pat + 15 * listen + 10 * stretch) * still
-      pose.earR = (7 * flick + 22 * pat + 9 * accent(w, .14, .365, .71) + 9 * stretch) * still
+      pose.earR = (7 * flick + 22 * pat + 10 * accent(w, .29, .68, 1.22) + 9 * stretch) * still
       pose.tail = (-20 + 44 * Math.sin(1.7 * t) + 29 * (pat + wink + wave) * Math.sin(8 * t)) * still
       pose.tuft = (.062 * Math.sin(2.6 * t) + .11 * flick - .09 * hx - .13 * bow) * still
-        + .065 * (lean - tip)
+        + .10 * (lean - tip)
       pose.arms = arms.map(a => armPose(a, pose, t,
         still && waveSide === a.side ? age('wave') : -1, bow * still, stretch * still, still))
 
@@ -168,7 +170,7 @@ export function puppet({ firstBlink = 3 } = {}) {
       // A sustained downward fixation can lead to a slower blink. Keep
       // the lids low just after opening, until attention returns or it fades.
       const vertical = pose.gaze.y / FACE.rangeY
-      const free = !reduced && pointer && !busy() && age('pat') > 1.05 && age('wink') > .96
+      const free = !reduced && pointer && !busy() && age('pat') > 1.05 && w > winkDuration
       const down = free && vertical > .63
       downTime = down ? downTime + dt : 0
       if (downTime > .70 && downTime <= .70 + dt && settled > .12 && t - lastBlink > 2) blink = t
@@ -187,9 +189,9 @@ export function puppet({ firstBlink = 3 } = {}) {
       const both = Math.min(reduced ? 1 : openness(t - blinkingSince, lowered ? .08 : .025),
         openness(age('pat'), .53), openness(age('bow') - .32, .48))
       pose.left = both
-      // Let the head lead by six frames at 60 Hz. Close in 100 ms,
-      // hold for 190 ms, then ease open over about 180 ms.
-      const winkOpen = openness((w - .10) / 1.25, .152)
+      // Let the head lead. Keep a crisp close, hold through maximum
+      // inclination, then open well before the shoulders settle.
+      const winkOpen = openness((w - .245) / 1.6, .24)
       pose.right = Math.min(both, winkOpen)
 
       // The eyelid follows the iris almost immediately. Brows settle later
@@ -220,7 +222,7 @@ export function puppet({ firstBlink = 3 } = {}) {
       ease('part', part, expression.part > part ? .095 : .137)
       // Hold the smiling arc until the lids have fully separated. Fading the
       // arc while the eye opens makes the upper lash dip a second time.
-      const smilingBlink = age('pat') < .755 || w < .575
+      const smilingBlink = age('pat') < .755 || w < 1
       ease('joy', smilingBlink ? 1 : Math.max(.55 * bow, .54 * greet), .033)
       pose.expression = { ...expression }
       return pose
