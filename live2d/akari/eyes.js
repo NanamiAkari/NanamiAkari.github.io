@@ -1,6 +1,6 @@
 // Front rig, 1536 × 2720. All anchors use image pixels, never CSS fractions.
 export const FACE = { x: 782, y: 377, halfSpacing: 64, rangeX: 9.5, rangeY: 5.9 }
-export const IRIS = { w: 44, h: 52 }
+export const IRIS = { w: 46, h: 54 }
 
 // Eye aperture and blink are independent. Angles move the eyelids, never
 // the eye anchors. At full closure both Bezier curves become identical.
@@ -9,8 +9,8 @@ export function eyelids(open, {
 } = {}) {
   const down = Math.max(0, look)
   const arch = 16.5 - joy * 24
-  const upper = -25 + 6 * look + 5.6 * down + 5.6 * lowered + 2.3 * smile + 3.5 * squint - 3.8 * lift
-  const lower = 27.8 + 2.8 * look - 8 * lowered - 8.2 * smile - 5.8 * warm - 1.9 * squint
+  const upper = -29.2 + 5.4 * look + 4.4 * down + 4.9 * lowered + 1.5 * smile + 2.9 * squint - 3.2 * lift
+  const lower = 32.8 + 2.6 * look - 7.6 * lowered - 6.2 * smile - 4.1 * warm - 1.6 * squint
   const top = arch + (upper - arch) * open
   const bottom = arch + (lower - arch) * open
   return {
@@ -27,16 +27,18 @@ export function drawEye(c, iris, side, open, gaze, expression, layer = 'all') {
   c.scale(-side, 1)
   const { outer, inner, topL, topR, lowL, lowR } = eyelids(open, expression)
   const thickness = 6.1 + open * 2.4
+  // Pull the eyelid controls outwards for rounder corners, retaining the closed arc.
+  const left = -22 - open * 6.8, right = 14 + open * 8.2
   function upperLid() {
     c.moveTo(-36, outer)
-    c.bezierCurveTo(-22, topL, 14, topR, 34, inner)
+    c.bezierCurveTo(left, topL, right, topR, 34, inner)
   }
 
   if (open > .01 && (layer === 'all' || layer === 'white')) {
     c.save()
     c.beginPath()
     upperLid()
-    c.bezierCurveTo(14, lowR, -22, lowL, -36, outer)
+    c.bezierCurveTo(right, lowR, left, lowL, -36, outer)
     c.closePath()
     c.clip()
     const white = c.createLinearGradient(0, -22, 0, 23)
@@ -44,7 +46,7 @@ export function drawEye(c, iris, side, open, gaze, expression, layer = 'all') {
     white.addColorStop(.47, '#f4ecf9')
     white.addColorStop(1, '#fffaf6')
     c.fillStyle = white
-    c.fillRect(-40, -32, 80, 68)
+    c.fillRect(-40, -40, 80, 80)
     if (layer === 'all') {
       // Undo the mirroring. Both irises use the same unscaled displacement.
       c.scale(-side, 1)
@@ -58,8 +60,8 @@ export function drawEye(c, iris, side, open, gaze, expression, layer = 'all') {
     c.fillStyle = '#ac6970ce'
     c.beginPath()
     c.moveTo(-36, outer)
-    c.bezierCurveTo(-22, lowL, 14, lowR, 34, inner)
-    c.bezierCurveTo(14, lowR + .2, -23, lowL + 2.7, -36, outer)
+    c.bezierCurveTo(left, lowL, right, lowR, 34, inner)
+    c.bezierCurveTo(right, lowR + .2, left - 1, lowL + 2.5, -36, outer)
     c.fill()
     c.restore()
   }
@@ -72,15 +74,15 @@ export function drawEye(c, iris, side, open, gaze, expression, layer = 'all') {
     c.fillStyle = ink
     c.beginPath()
     upperLid()
-    c.bezierCurveTo(17, topR - thickness * .72, -20, topL - thickness * 1.48, -41, outer - 5)
+    c.bezierCurveTo(right + 1.6, topR - thickness * .72, left + 1, topL - thickness * 1.35, -41, outer - 5)
     c.quadraticCurveTo(-48, outer - 4, -55, outer - 10)
     c.quadraticCurveTo(-51, outer - 1, -40, outer + 1)
-    c.quadraticCurveTo(-36, outer + 6 * open, -29, outer + 10 * open)
-    c.quadraticCurveTo(-35, outer + 3 * open, -36, outer)
+    c.quadraticCurveTo(-37, outer + 8 * open, -30.6, outer + 10.8 * open)
+    c.quadraticCurveTo(-34.4, outer + 5.2 * open, -36, outer)
     c.fill()
 
     // Attach the lash to the moving upper lid, including during a smiling blink.
-    const tip = .51 * outer + .39 * topL + .094 * topR + .006 * inner - thickness * .56
+    const tip = .53 * outer + .38 * topL + .084 * topR + .006 * inner - thickness * .56
     c.beginPath()
     c.moveTo(-33, tip + 4)
     c.quadraticCurveTo(-29, tip, -34, tip - 10)
